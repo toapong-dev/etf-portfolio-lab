@@ -52,13 +52,14 @@ def get(path, params):
                 return json.loads(b) if b else {}
         except urllib.error.HTTPError as e:
             body = e.read()[:300].decode('utf8', 'replace')
-            if e.code in (401, 403):
+            if e.code == 401:
                 sys.exit(f'SEC API refused the key for {path} (HTTP {e.code}): {body}. Check that the key is subscribed to this product.')
             if e.code == 404 or e.code == 204:
                 return {}
             if e.code == 400 and params.get('start_nav_date') and params.get('start_nav_date') == params.get('end_nav_date') and not params.get('next_cursor'):
                 return {}  # the NAV endpoint answers 400 for a market holiday with no NAV
-            if e.code in (421, 429) or e.code >= 500:
+            # 403 is often a WAF blip, not a bad key (those usually come back 401)
+            if e.code in (403, 421, 429) or e.code >= 500:
                 RETRIES[e.code] += 1
                 if sum(RETRIES.values()) <= 5: print('retry', e.code, body[:120], flush=True)
                 ra = e.headers.get('Retry-After'); time.sleep(float(ra) if ra and ra.isdigit() else min(60, 2 ** attempt)); continue

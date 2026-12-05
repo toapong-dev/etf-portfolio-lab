@@ -25,7 +25,7 @@ R('<option value="1e8" selected>Over $100M</option><option value="1e9">Over $1B<
 R('<input type="checkbox" id="scrLev" checked> Hide leveraged and inverse', '<input type="checkbox" id="scrLev" checked> Hide fixed-term and triggered funds')
 R('Keep T-bill funds (SGOV, BIL, SHV) at their current weight', 'Keep money market funds and TLUSGOV at their current weight')
 # footer
-src = re.sub(r'<p class="foot">Data: daily closes.*?</p>', '<p class="foot">Data: daily NAV and dividend history from the SEC Thailand Open API (api.sec.or.th), back to 2016. Total return reinvests each dividend on the day the NAV goes ex-dividend. Categories, style, fund type and master funds come from the AVP fund database (30 Sep 2026); AMC names and fund status from the SEC. Returns are in Thai baht after each fund\'s fees. Unhedged (UH) and hedged (H) classes differ by currency effect. Very new funds and closed fixed-term funds have short histories. A GitHub workflow rebuilds the data Tue–Sat at 10:47 Bangkok time. Not investment advice: optimizer results are fit to past data and change with the lookback.</p>', src, count=1, flags=re.S)
+src = re.sub(r'<p class="foot">Data: daily closes.*?</p>', '<p class="foot">Data: daily NAV and dividend history from the SEC Thailand Open API (api.sec.or.th), back to 2016. Recent missing days are filled from Finnomena when the SEC feed lags. Total return reinvests each dividend on the day the NAV goes ex-dividend. Categories, style, fund type and master funds come from the AVP fund database (30 Sep 2026); AMC names and fund status from the SEC. Returns are in Thai baht after each fund\'s fees. Unhedged (UH) and hedged (H) classes differ by currency effect. Very new funds and closed fixed-term funds have short histories. A GitHub workflow rebuilds the data Tue–Sat at 10:47 Bangkok time. Not investment advice: optimizer results are fit to past data and change with the lookback.</p>', src, count=1, flags=re.S)
 # JS data hooks
 R("const THAI = {VT:'TLWORLD-X', QQQ:'TLUSNDQ-H · TNASDAQ', SMH:'TLSEMICON · SCBSEMI (UCITS twin)', XLV:'TUSHEALTH-A', SCHD:'TLUSHD-H', SGOV:'TLUSGOV', VDC:null};",
   "let CASHT='KKP CASH', PPY=__PPY__; const isCashLike=t=>t===CASHT||t==='TLUSGOV'||/Money Market/.test((D.meta[t]||{}).c||'');")
@@ -67,7 +67,7 @@ R("Returns are total return to each fund's latest close.", "Returns are total re
 # freshness
 R("${D.list.length.toLocaleString('en-US')} US ETFs · prices through ${fmtDate(ASOF)}", "${D.list.length.toLocaleString('en-US')} Thai funds · NAV through ${fmtDate(ASOF)}")
 R("from a Yahoo Finance mirror updated ${fmtDT(D.src)}. Refreshes automatically Tue–Sat at 10:47 Bangkok time, after each US trading day.",
-  "from the SEC Thailand Open API (fetched ${fmtDT(D.src)}). Refreshes automatically Tue–Sat at 10:47 Bangkok time.${D.backfill?` History still loading: ${D.backfill} months to go.`:''}")
+  "from the SEC Thailand Open API, with recent gaps filled from Finnomena (fetched ${fmtDT(D.src)}). Refreshes automatically Tue–Sat at 10:47 Bangkok time.${D.backfill?` History still loading: ${D.backfill} months to go.`:''}")
 R("Date.parse(ASOF+'T21:00:00Z')", "Date.parse(ASOF+'T12:00:00Z')")
 R("Loaded new data: prices through", "Loaded new data: NAV through", count=0)
 R("You already have the latest data (prices through", "You already have the latest data (NAV through")

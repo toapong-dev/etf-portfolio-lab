@@ -55,6 +55,9 @@ jobs:
         run: |
           mkdir -p thai-data
           python3 -I thai/scripts/sec_fetch.py thai-data --since 2016-01-01 --budget-min ${{ github.event.inputs.thai_budget || (github.event_name == 'push' && '5') || '270' }}
+      - name: Fill recent Thai NAVs from Finnomena
+        continue-on-error: true
+        run: python3 -I thai/scripts/finno_fill.py thai-data
       - name: Save Thai NAV history
         continue-on-error: true
         env:
