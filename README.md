@@ -24,6 +24,8 @@ Everything runs client-side. There is no server and no build step for the page.
 | `thai/scripts/finno_fill.py` | Fills recent NAV gaps from Finnomena when the SEC daily-info feed lags. |
 | `thai/scripts/build.py` | Turns that into the same `etfs.json` + shards format for the Thai page. |
 | `thai/scripts/make_page.py` | Generates `thai/index.html` from `index.html`, so both pages share one codebase. |
+| `scripts/build_thai_fund_db.py` | Converts the monthly Thai fund database `.xlsx` in `data/thai-fund-db/` into `thai-funds-backtest/funddb.json`. |
+| `thai-funds-backtest/` | The Thai fund backtest page (`index.html`, `engine.js`, `funddb.json`). |
 | `.github/workflows/refresh-and-deploy.yml` | Rebuilds both datasets Tue–Sat at 10:47 Bangkok time and deploys to GitHub Pages. |
 
 The data files (~31 MB) are generated, not committed.
@@ -54,6 +56,34 @@ This page has the same charts, table, optimizers and simulator as the US page, b
 - **Other conventions:**
   - **Cash and Sharpe ratio:** "Optionality" cash and the Sharpe ratio use the largest Thai money-market fund.
   - **Annualizing:** uses the number of Thai NAV days per year.
+
+## Thai fund backtest (`/thai-funds-backtest`)
+
+A backtest and optimizer page for Thai mutual funds that uses the monthly **fund database** (`.xlsx`) as its main history.
+
+- **Picker:** search any of the ~5,400 funds in the database by code, master fund, category or AMC, set weights, and normalize to 100%. The default portfolio is **Fund1** (SCBRMWORLD(A) 30, SCBRMGHC 10, SCBRMSEMI 10, SCBRMAXJ 10, SCBRMEU 10, SCBGOLDHRMF 10, SCBRM1 20, Optionality 0% earning B-TNTV).
+- **Backtest:** growth of 100, drawdown chart, CAGR, volatility, Sharpe (risk-free rate editable, default 1.5%), max drawdown with peak, trough and recovery dates. Rebalancing: none, monthly, quarterly or yearly. Optional benchmark, default K-WORLDX.
+- **Periods:** YTD, 1Y, 3Y, 5Y, 10Y, since the common start and every calendar year, each with return, annualized return and max drawdown. A period is N/A when any fund lacks data for all of it.
+- **Short history:** either start when every fund has data, or exclude funds with under 1/3/5/10 years (the page lists what it excluded and rescales the rest).
+- **Optimizer:** the same models as the ETF/Thai page (equal weight, inverse volatility, Ledoit-Wolf shrinkage min-variance, max Sharpe, risk parity ERC, HRP, mean-CVaR, max diversification) plus per-fund min/max limits, **min max-drawdown**, an efficient frontier chart and "Apply" buttons. Results are in-sample.
+
+### How the two data sources combine
+
+1. **Fund database first.** Each fund's calendar-year returns (2014 onward) are chained into year-end values exactly as published. The database's trailing 1Y/3Y/5Y/10Y returns (3Y+ are annualized in the file) feed the 1Y–10Y rows, combined as buy-and-hold.
+2. **Daily NAV only after it.** The SEC Thailand + Finnomena daily NAVs that power `/thai` are used only after the database's last year-end (for example 31 Dec 2025), as day-to-day ratios chained onto the last database value. They never replace a database number. Funds missing from the daily feed simply stop at the last database year-end.
+3. Optional **Daily NAV** source: the whole backtest on the daily feed (2016 onward), for true monthly/quarterly rebalancing and intra-year drawdowns. The period table in database mode also shows a daily-NAV max drawdown column where every fund has daily data.
+
+The `/thai` page itself is unchanged: its charts and optimizer work on daily NAVs, and the database has only one return per fund per year, so it cannot be spliced into a daily series without inventing the in-between days.
+
+### Monthly update
+
+1. Put the new workbook in `data/thai-fund-db/` (any file name ending in `.xlsx`). The data sheet must be named with its date as `DDMMYYYY`, as in `30112026`; the newest sheet date wins, so you can delete old files or keep them.
+2. Commit and push to `main`. The **Refresh data and deploy** workflow runs `scripts/build_thai_fund_db.py` and publishes the new `funddb.json`.
+3. Optional, to update the committed JSON too: `python3 -I scripts/build_thai_fund_db.py data/thai-fund-db thai-funds-backtest/funddb.json`.
+
+Only the fund table is exported. Other sheets (such as the "Fund Data" holdings template) are ignored. The script uses the Python standard library only.
+
+To preview locally, copy `thai-funds-backtest/` into a folder next to a `thai/` folder holding `etfs.json` and `d/` (from the live site or a local build), then serve that folder with `python3 -m http.server`. Without `thai/`, the page still works on the database alone.
 
 ## Run locally
 
