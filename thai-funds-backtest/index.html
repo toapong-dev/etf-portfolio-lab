@@ -1,0 +1,592 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thai Fund Backtest · Thai Fund Portfolio Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Shared look: copied from index.html. */
+
+/* Layout: a single working column, like a terminal printout on paper. Controls on top, chart, table, then the optimizer. */
+:root{
+  color-scheme: light;
+  --bg:#f4f6f8; --surface:#ffffff; --sunk:#eef1f4; --ink:#0f1720; --ink-2:#46505c; --muted:#7a8490;
+  --line:#dde2e8; --line-2:#c8cfd8; --accent:#0b57a4; --accent-wash:#e6eef8;
+  --up:#0a7a3a; --down:#c23434;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--f-head);font-weight:600;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:26px}
+h2{font-size:19px}
+.sub{color:var(--ink-2);margin:2px 0 0;max-width:72ch}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.stamp{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--ink-2)}
+.stamp i{width:7px;height:7px;border-radius:50%;background:var(--up);display:inline-block}
+.stamp i.stale{background:#d68a00}
+.fresh{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}
+.fresh-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.fresh-meta{font-size:12px;color:var(--muted);text-align:right;max-width:46ch}
+@media (max-width:600px){.fresh{align-items:flex-start}.fresh-row{justify-content:flex-start}.fresh-meta{text-align:left}}
+.stale-tag{color:#9a6400;font-weight:600}
+.proxy-tag{color:var(--accent);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:7px;padding:6px 11px;font-size:13px;font-weight:500}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#094a8b}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--sunk);border-radius:8px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,32,.12)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2)}
+.field select,.field input{border:1px solid var(--line-2);border-radius:7px;padding:6px 8px;background:var(--surface);font-size:13px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+
+/* holdings */
+.builder{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.builder{grid-template-columns:minmax(0,1fr)}}
+.addbar{display:flex;gap:8px;flex-wrap:wrap}
+.acwrap{position:relative;flex:1 1 200px;min-width:0}
+.addbar input{width:100%;box-sizing:border-box;border:1px solid var(--line-2);border-radius:7px;padding:7px 10px;background:var(--surface)}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 8px 24px rgba(15,23,32,.12);padding:4px;display:flex;flex-direction:column}
+.suggest[hidden]{display:none}
+.suggest button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:0;background:transparent;border-radius:6px;padding:6px 8px;font-size:13px}
+.suggest button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+.suggest button em{font-style:normal;font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.suggest button:hover,.suggest button.sel{background:var(--accent-wash)}
+.loading{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}
+.hold{width:100%;border-collapse:collapse}
+.hold th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.hold td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.hold tr:last-child td{border-bottom:0}
+.tick{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.sw{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.fname{font-size:12px;color:var(--muted);display:block;line-height:1.25}
+.thai{font-size:11px;color:var(--accent);font-family:var(--f-num);display:block}
+.thai.none{color:var(--muted)}
+.wcell{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.wcell input{width:62px;text-align:right;border:1px solid var(--line-2);border-radius:6px;padding:4px 6px;font-family:var(--f-num);font-size:13px}
+.x{border:0;background:transparent;color:var(--muted);font-size:17px;line-height:1;padding:2px 6px;border-radius:5px}
+.x:hover{background:var(--sunk);color:var(--down)}
+.total{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 6px 0;border-top:1px solid var(--line-2)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pill.ok{background:#e3f3ea;color:var(--up)}
+.pill.bad{background:#fbe7e7;color:var(--down)}
+.mix{display:flex;height:12px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface)}
+.mix span{display:block;height:100%}
+.side{display:flex;flex-direction:column;gap:12px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi b{font-family:var(--f-num);font-size:20px;font-weight:500}
+.kpi small{font-size:11.5px;color:var(--muted)}
+.up{color:var(--up)} .down{color:var(--down)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--c);border-radius:7px;padding:3px 9px;font-weight:600;font-size:13px;background:var(--surface)}
+.chip[aria-pressed="false"]{opacity:.45;border-style:dashed}
+.chip.port{--c:var(--ink)}
+.chartbox{position:relative;height:380px}
+@media (max-width:600px){.chartbox{height:300px}}
+.legend-note{font-size:12px;color:var(--muted)}
+
+/* tables */
+.tscroll{overflow-x:auto;min-width:0}
+table.perf{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.perf th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.perf th:first-child,.perf td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+.perf td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--f-num);white-space:nowrap}
+.perf td:first-child{font-family:var(--f-body)}
+.perf tbody tr:hover td{background:#f7f9fb}
+.perf tr.portrow td{background:var(--accent-wash);font-weight:600}
+.perf .na{color:var(--line-2)}
+.foot{font-size:12px;color:var(--muted);max-width:90ch}
+
+/* optimizer */
+.opt-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.opt-grid{grid-template-columns:minmax(0,1fr)}}
+table.wt{min-width:820px}
+.wt td .bar{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.wt td .bar i{display:block;height:6px;border-radius:2px;background:var(--accent);opacity:.75}
+.wt tr.metric td{background:var(--sunk)}
+.wt tr.metric:first-of-type td{border-top:1px solid var(--line-2)}
+.wt th .apply{display:block;margin:6px 0 0 auto;font-size:11px;padding:3px 7px;text-transform:none;letter-spacing:0}
+.wt th.cur{color:var(--ink)}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.model{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--ink-2)}
+.model b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.scatterbox{position:relative;height:340px}
+.warn{background:#fff6e0;border:1px solid #f1d58c;color:#6b4a00;border-radius:8px;padding:8px 12px;font-size:12.5px}
+.scr{min-width:1080px}
+.scr th.sortable{cursor:pointer;user-select:none}
+.scr td.cat,.scr th[data-k="c"]{text-align:left}
+.scr th.sortable:hover{color:var(--ink)}
+.scr th[aria-sort="descending"]::after{content:" ↓"} .scr th[aria-sort="ascending"]::after{content:" ↑"}
+.scr th[aria-sort]{color:var(--accent)}
+.scr td.cat{font-family:var(--f-body);font-size:12px;color:var(--ink-2);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.scr td:first-child{max-width:260px;white-space:normal}
+.scr .fname{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr .addb{font-size:12px;padding:3px 9px}
+.scr .addb[disabled]{opacity:.5;cursor:default}
+.subpanels{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.subpanels{grid-template-columns:minmax(0,1fr)}}
+.blbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.blbox summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.blbox[open] summary{margin-bottom:8px}
+.blbox > *:not(summary){margin-top:8px}
+.views{display:flex;flex-direction:column;gap:6px}
+.view{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;background:var(--sunk);border-radius:7px;padding:6px 8px}
+.view select,.view input[type=number]{border:1px solid var(--line-2);border-radius:6px;padding:4px 6px;background:var(--surface);font-size:13px}
+.view input[type=number]{width:64px;font-family:var(--f-num)}
+.view input[type=range]{width:110px}
+.view .conf{font-family:var(--f-num);font-size:12px;min-width:34px}
+table.mini{min-width:0;font-size:12px}
+.mini td,.mini th{padding:5px 8px}
+.sim{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sim h3{font-family:var(--f-head);font-size:16px;font-weight:600;margin:0}
+.simrow{display:grid;grid-template-columns:132px minmax(0,1fr) 64px 64px;gap:8px;align-items:center;font-size:12.5px}
+.simrow.head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.simrow .stack{display:flex;height:14px;border-radius:3px;overflow:hidden;gap:1px;background:var(--surface)}
+.simrow .stack span{display:block;height:100%}
+.simrow .n{font-family:var(--f-num);text-align:right}
+.simrow .hi{color:var(--down);font-weight:600}
+@media (max-width:480px){.simrow{grid-template-columns:96px minmax(0,1fr) 52px 52px}}
+table.cmp{min-width:860px}
+.cmp td{white-space:normal;text-align:left;font-family:var(--f-body);font-size:12.5px;vertical-align:top}
+.cmp th{text-align:left}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag.vh{background:#e3f3ea;color:var(--up)} .tag.h{background:#eaf2fb;color:var(--accent)} .tag.m{background:#fff3db;color:#8a5a00} .tag.l{background:#fbe7e7;color:var(--down)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.eyebrow a{color:var(--accent);text-decoration:none}.eyebrow a:hover{text-decoration:underline}
+.perf td.na{color:var(--muted)}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Thai Fund Portfolio Lab · <a href="../thai/">Daily NAV dashboard</a> · <a href="../">US ETFs</a></div>
+      <h1>Thai fund backtest</h1>
+      <p class="sub">Pick funds from the Thai fund database, set weights, and see how the mix did: growth of 100, drawdowns, and returns with max drawdown for each period. The optimizer below re-weights the same funds.</p>
+    </div>
+    <div class="fresh"><div class="fresh-row"><span class="stamp"><i id="stampDot"></i><span id="stamp">Loading the fund database…</span></span></div><div class="fresh-meta" id="freshMeta"></div></div>
+  </header>
+
+  <section class="panel" aria-labelledby="hBuild">
+    <div class="panel-head"><h2 id="hBuild">Portfolio <span id="pname" class="num" style="font-size:15px;color:var(--ink-2)"></span></h2>
+      <div class="row"><button class="btn" id="resetBtn" type="button">Reset to Fund1</button><button class="btn" id="clearBtn" type="button">Clear</button></div></div>
+    <div class="builder">
+      <div class="side">
+        <div class="addbar"><div class="acwrap"><input id="addInput" autocomplete="off" placeholder="Add a fund by code, master fund, category or AMC" aria-label="Add a fund"><div class="suggest" id="suggest" hidden></div></div></div>
+        <div class="tscroll"><table class="hold"><thead><tr><th>Fund</th><th>History</th><th style="text-align:right">Weight</th><th style="text-align:right" title="Optimizer minimum">Min</th><th style="text-align:right" title="Optimizer maximum">Max</th><th></th></tr></thead><tbody id="holdBody"></tbody></table></div>
+        <div class="total"><span>Total <b class="num" id="wTotal"></b> <span id="wPill"></span></span><button class="btn" id="normBtn" type="button">Normalize to 100%</button></div>
+        <div class="mix" id="mix"></div>
+      </div>
+      <div class="side">
+        <label class="field">History source
+          <select id="mode"><option value="db">Fund database (calendar years), daily NAV only after it</option><option value="daily">Daily NAV only (SEC + Finnomena, 2016 onward)</option></select></label>
+        <label class="field">Rebalancing <select id="rebal"><option value="N">None (buy and hold)</option><option value="M">Monthly</option><option value="Q">Quarterly</option><option value="Y">Yearly</option></select></label>
+        <label class="field">Funds with short history
+          <select id="minYears"><option value="0">Keep all, start when every fund has data</option><option value="1">Exclude funds with under 1 year</option><option value="3">Exclude funds with under 3 years</option><option value="5">Exclude funds with under 5 years</option><option value="10">Exclude funds with under 10 years</option></select></label>
+        <label class="check"><input type="checkbox" id="dropLaunch"> Skip a fund's launch year if the database lists it (part-year return)</label>
+        <div class="row">
+          <label class="field">Risk-free rate, % a year <input id="rf" type="number" step="0.1" style="width:90px"></label>
+          <label class="field">Optionality earns <select id="cashMode"><option value="B-TNTV">B-TNTV (money market)</option><option value="zero">0% (plain cash)</option></select></label>
+        </div>
+        <div class="row">
+          <label class="field" style="flex:1">Benchmark <input id="bench" list="benchList" style="min-width:150px"></label>
+          <label class="check" style="padding-bottom:7px"><input type="checkbox" id="benchOn"> Compare</label>
+        </div>
+      </div>
+    </div>
+    <div id="warn"></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Backtest summary"></section>
+
+  <section class="panel" aria-labelledby="hChart">
+    <div class="panel-head"><h2 id="hChart">Growth of 100</h2><div class="row"><label class="check"><input type="checkbox" id="showFunds"> Show each fund</label><label class="check"><input type="checkbox" id="logY"> Log scale</label></div></div>
+    <div class="chartbox"><canvas id="chart" aria-label="Growth of 100 chart"></canvas></div>
+    <h2 style="font-size:16px">Drawdown</h2>
+    <div class="chartbox" style="height:220px"><canvas id="ddChart" aria-label="Drawdown chart"></canvas></div>
+    <p class="foot" id="chartNote"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="hPer">
+    <div class="panel-head"><h2 id="hPer">Returns and max drawdown by period</h2></div>
+    <div class="tscroll"><table class="perf" id="perTable"></table></div>
+    <p class="foot" id="perNote"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="hOpt">
+    <div class="panel-head"><div><h2 id="hOpt">Optimizer</h2><p class="sub" style="font-size:13px">Re-weights every fund in your list (including 0% rows) with the same models as the Thai/ETF page, plus min max-drawdown and per-fund limits. The optionality sleeve stays at its current weight.</p></div>
+      <button class="btn primary" id="optBtn" type="button">Run optimizer</button></div>
+    <div class="warn"><b>In-sample only.</b> Each model is fitted to the same history it is scored on, so these numbers flatter it. Past performance does not guarantee future results.</div>
+    <div class="row">
+      <label class="field">Covariance <select id="covMode"><option value="lwcc">Ledoit-Wolf (constant correlation)</option><option value="lw">Ledoit-Wolf (identity)</option><option value="sample">Sample</option></select></label>
+      <label class="field">Lookback <select id="lookback"><option value="0">All shared history</option><option value="3">Last 3 years</option><option value="5">Last 5 years</option><option value="10">Last 10 years</option></select></label>
+      <label class="field">Default min % <input id="gMin" type="number" min="0" max="100" step="1" style="width:80px"></label>
+      <label class="field">Default max % <input id="gMax" type="number" min="1" max="100" step="1" style="width:80px"></label>
+      <label class="field">CVaR level <select id="cvAlpha"><option value="0.9">90%</option><option value="0.95">95%</option><option value="0.99">99%</option></select></label>
+    </div>
+    <div id="optWarn"></div>
+    <div class="opt-grid">
+      <div class="tscroll"><table class="perf wt" id="wtTable"></table></div>
+      <div class="scatterbox"><canvas id="scatter" aria-label="Efficient frontier"></canvas></div>
+    </div>
+    <div class="models" id="models"></div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+<datalist id="benchList"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+const E = window.ENGINE;
+const $ = id => document.getElementById(id);
+const H = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SLOTS = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#0b8fa6','#8a6d00','#a33ea1','#5b6b00','#d4572a','#2f4d8f','#7a8490'];
+const MAXN = 15;
+const FUND1 = {name:'Fund1', holdings:[['SCBRMWORLD(A)',30],['SCBRMGHC',10],['SCBRMSEMI',10],['SCBRMAXJ',10],['SCBRMEU',10],['SCBGOLDHRMF',10],['SCBRM1',20]], opt:0};
+const pct = (x,d=2,sign=true) => x==null||!isFinite(x) ? 'N/A' : (sign && x>0?'+':'') + (x*100).toFixed(d)+'%';
+const cls = x => x==null||!isFinite(x) ? 'na' : x>0 ? 'up' : x<0 ? 'down' : '';
+const fmtDate = d => d ? new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '–';
+function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2600); }
+
+/* ---------- data ---------- */
+const DB = {funds:{}, list:[], years:[], asof:''};
+const DAILY = {ok:false, dates:[], ts:[], meta:{}, ser:{}, shard:{}, ppy:238, asof:''};
+async function loadDB(){
+  const j = await (await fetch('funddb.json')).json();
+  DB.years=j.years; DB.asof=j.asof; DB.file=j.file; DB.trailing=j.trailing;
+  for(const r of j.funds){ const o={t:r[0], cat:j.cats[r[1]], style:r[2], type:r[3], div:r[4], amc:j.amcs[r[5]], mf:r[6], tr:r[7], yr:r[8]}; DB.funds[o.t]=o; DB.list.push(o); }
+}
+async function loadDaily(){
+  try{ const r=await fetch('../thai/etfs.json'); if(!r.ok) throw 0; const j=await r.json();
+    DAILY.dates=j.dates; DAILY.ts=j.dates.map(d=>Date.parse(d+'T00:00:00Z')); DAILY.ppy=j.ppy||238; DAILY.asof=j.asof;
+    const ci=Object.fromEntries(j.cols.map((c,i)=>[c,i]));
+    for(const e of j.etfs) DAILY.meta[e[ci.t]]={k:e[ci.k], s:e[ci.s], e:e[ci.e], inc:e[ci.inc]};
+    DAILY.ok=true;
+  }catch(e){ DAILY.ok=false; }
+}
+async function ensureDaily(codes){
+  if(!DAILY.ok) return;
+  const need=[...new Set(codes.filter(t=>DAILY.meta[t] && !DAILY.ser[t]).map(t=>DAILY.meta[t].k))];
+  await Promise.all(need.map(async k=>{
+    if(!DAILY.shard[k]) DAILY.shard[k]=fetch('../thai/d/'+k+'.json').then(r=>{ if(!r.ok) throw new Error('shard'); return r.json(); });
+    let sh; try{ sh=await DAILY.shard[k]; }catch(e){ return; }
+    for(const t in sh){ if(DAILY.ser[t]) continue; const p=sh[t].d.split(','); const v=new Float64Array(p.length); let L=0; for(let i=0;i<p.length;i++){ L+=+p[i]; v[i]=100*Math.exp(L/1e4); } DAILY.ser[t]={s:sh[t].s, e:sh[t].s+v.length-1, v}; }
+  }));
+}
+const incYear = t => DAILY.meta[t] && DAILY.meta[t].inc ? +DAILY.meta[t].inc.slice(0,4) : null;
+
+/* ---------- state ---------- */
+let S;
+function fresh(){ return {name:FUND1.name, holdings:FUND1.holdings.map(([t,w])=>({t,w,lo:null,hi:null})), opt:FUND1.opt, cashMode:'B-TNTV', mode:'db', rebal:'Y', minYears:'3', dropLaunch:true, rf:1.5, bench:'K-WORLDX', benchOn:true, showFunds:false, logY:false, cov:'lwcc', lookback:'0', gMin:0, gMax:100, alpha:'0.95'}; }
+function load(){ try{ const raw=localStorage.getItem('thaiFundBT.v1'); S=raw?Object.assign(fresh(),JSON.parse(raw)):fresh(); }catch(e){ S=fresh(); } }
+function save(){ try{ localStorage.setItem('thaiFundBT.v1',JSON.stringify(S)); }catch(e){} }
+
+/* ---------- series per mode ---------- */
+let GRID=null, KIND='db';
+function buildGrid(){
+  KIND=S.mode==='daily' && DAILY.ok ? 'daily' : 'db';
+  GRID = KIND==='db' ? E.dbGrid(DB.years, DAILY.ok?DAILY.dates:[]) : {dates:DAILY.dates, ts:DAILY.ts};
+}
+const SER={};
+function seriesOf(t){
+  const key=KIND+'|'+(S.dropLaunch?1:0)+'|'+t; if(SER[key]) return SER[key];
+  let s;
+  if(t==='CASH0') s=E.constSeries(GRID);
+  else if(KIND==='db'){ const f=DB.funds[t]; s = f ? E.dbSeries(f.yr, DB.years, GRID, {incYear:incYear(t), dropLaunch:S.dropLaunch, daily:DAILY.ser[t]||null}) : {s:0,e:-1,empty:true,info:{}}; }
+  else { const d=DAILY.ser[t]; s = d ? {s:d.s,e:d.e,v:d.v,info:{}} : {s:0,e:-1,empty:true,info:{}}; }
+  return SER[key]=s;
+}
+const cashCode = () => S.cashMode==='zero' ? 'CASH0' : 'B-TNTV';
+
+/* Which funds go into the backtest, with weights summing to 1 (optionality included). */
+function portfolio(){
+  const msgs=[], out=[]; let excl=[];
+  const total=S.holdings.reduce((a,h)=>a+(+h.w||0),0)+(+S.opt||0);
+  if(total<=0) return {err:'Give at least one fund a weight above 0%.'};
+  const minY=+S.minYears;
+  for(const h of S.holdings){ if(!(+h.w>0)) continue; const s=seriesOf(h.t);
+    if(s.empty){ excl.push(`${h.t} (no ${KIND==='db'?'calendar-year or daily':'daily NAV'} history)`); continue; }
+    const yrs=E.years(GRID.ts[s.s],GRID.ts[s.e]);
+    if(minY>0 && yrs<minY){ excl.push(`${h.t} (${yrs.toFixed(1)} years of history, from ${fmtDate(GRID.dates[s.s])})`); continue; }
+    out.push({t:h.t, w:+h.w, s}); }
+  if(+S.opt>0){ const s=seriesOf(cashCode()); if(s.empty) return {err:'The optionality sleeve has no data in this mode.'}; out.push({t:cashCode(), w:+S.opt, s, cash:true}); }
+  if(!out.length) return {err:'None of the funds with a weight has enough history. '+(excl.length?'Excluded: '+excl.join('; ')+'.':'')};
+  if(excl.length) msgs.push(`<b>Excluded:</b> ${H(excl.join('; '))}. ${minY>0?`The rest were scaled up to 100%. Choose "Keep all" to start when every fund has data instead.`:''}`);
+  const sw=out.reduce((a,x)=>a+x.w,0); out.forEach(x=>x.w/=sw);
+  const [a,b]=E.commonRange(out.map(x=>x.s));
+  if(!(b>a)) return {err:'These funds have no overlapping history. '+(excl.length?'Excluded: '+H(excl.join('; '))+'.':'')};
+  const late=out.filter(x=>x.s.s===a && a>0).map(x=>x.t);
+  if(late.length && out.length>1) msgs.push(`Shared history starts ${fmtDate(GRID.dates[a])}, set by ${H(late.join(', '))}.`);
+  const ends=out.filter(x=>x.s.e===b && b<GRID.dates.length-1).map(x=>x.t);
+  if(ends.length) msgs.push(`It ends ${fmtDate(GRID.dates[b])} because ${H(ends.join(', '))} has no later data${KIND==='db'&&GRID.dates[b]===GRID.lastYE?' (not in the daily NAV feed, so nothing after the database year-end)':KIND==='db'?' in the daily NAV feed':''}.`);
+  for(const x of out){ const i=x.s.info||{}; if(i.gap) msgs.push(`${H(x.t)} has a break in its yearly data, so only ${i.first}–${i.last} is used (${i.gap} ignored).`); if(i.launchDropped) msgs.push(`${H(x.t)}: launch year ${i.launchDropped} skipped (part year).`); if(i.beforeLaunch) msgs.push(`${H(x.t)}: the database has returns before the launch date the SEC lists (${H(DAILY.meta[x.t].inc)}).`); }
+  return {funds:out, a, b, msgs, excl};
+}
+
+/* ---------- fund picker ---------- */
+function histLabel(t){ const s=seriesOf(t); if(s.empty) return '<span class="stale-tag">no history</span>'; const d0=GRID.dates[s.s]; return `${d0.endsWith('-12-31')?+d0.slice(0,4)+1:d0.slice(0,7)}–${GRID.dates[s.e].slice(0,7)}`; }
+function search(q){ q=q.trim().toUpperCase(); if(!q) return []; const a=[], b=[];
+  for(const f of DB.list){ if(f.t.toUpperCase().startsWith(q)) a.push(f); else if(q.length>1 && (f.t+' '+f.mf+' '+f.cat+' '+f.amc).toUpperCase().includes(q)) b.push(f); if(a.length>=12) break; }
+  return a.concat(b).slice(0,12); }
+let sugSel=-1;
+function renderSuggest(){ const box=$('suggest'), res=search($('addInput').value);
+  if(!res.length){ box.hidden=true; return; }
+  box.innerHTML=res.map((f,i)=>{ const n=f.yr.filter(x=>x!=null).length; return `<button type="button" data-t="${H(f.t)}" class="${i===sugSel?'sel':''}"><b>${H(f.t)}</b><span>${H(f.cat)} · ${H(f.amc)}${f.mf?' · '+H(f.mf):''}</span><em>${n?n+' yrs':'no yrs'}${DAILY.meta[f.t]?' · daily':''}</em></button>`; }).join('');
+  box.hidden=false; box.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>{ e.preventDefault(); addFund(b.dataset.t); })); }
+function addFund(t){ if(!DB.funds[t]){ toast(`${t} is not in the fund database.`); return; }
+  if(S.holdings.some(h=>h.t===t)){ toast(`${t} is already in the list.`); return; }
+  if(S.holdings.length>=MAXN){ toast(`Up to ${MAXN} funds.`); return; }
+  S.holdings.push({t,w:0,lo:null,hi:null}); $('addInput').value=''; $('suggest').hidden=true; S.name='Custom'; save(); update(); }
+$('addInput').addEventListener('input',()=>{ sugSel=-1; renderSuggest(); });
+$('addInput').addEventListener('keydown',e=>{ const items=[...$('suggest').querySelectorAll('button')];
+  if(e.key==='ArrowDown'){ sugSel=Math.min(items.length-1,sugSel+1); renderSuggest(); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ sugSel=Math.max(0,sugSel-1); renderSuggest(); e.preventDefault(); }
+  else if(e.key==='Enter'){ const it=items[Math.max(0,sugSel)]; if(it) addFund(it.dataset.t); else { const q=$('addInput').value.trim().toUpperCase(); const f=DB.list.find(x=>x.t.toUpperCase()===q); if(f) addFund(f.t); } e.preventDefault(); }
+  else if(e.key==='Escape'){ $('suggest').hidden=true; } });
+$('addInput').addEventListener('blur',()=>setTimeout(()=>{ $('suggest').hidden=true; },150));
+
+function renderHoldings(){
+  $('pname').textContent=S.name?'· '+S.name:'';
+  const rows=S.holdings.map((h,i)=>{ const f=DB.funds[h.t]; return `<tr data-i="${i}"><td><span class="tick"><span class="sw" style="background:${SLOTS[i%SLOTS.length]}"></span>${H(h.t)}</span><span class="fname">${f?H(f.cat):'<span class="stale-tag">Not in the fund database</span>'}</span></td>
+    <td class="num" style="font-size:12px">${f?histLabel(h.t):'–'}</td>
+    <td><div class="wcell"><input type="number" min="0" max="100" step="0.5" data-f="w" value="${h.w}" aria-label="Weight of ${H(h.t)}"><span>%</span></div></td>
+    <td><div class="wcell"><input type="number" min="0" max="100" step="1" data-f="lo" value="${h.lo??''}" placeholder="${S.gMin}" style="width:48px" aria-label="Optimizer minimum for ${H(h.t)}"></div></td>
+    <td><div class="wcell"><input type="number" min="0" max="100" step="1" data-f="hi" value="${h.hi??''}" placeholder="${S.gMax}" style="width:48px" aria-label="Optimizer maximum for ${H(h.t)}"></div></td>
+    <td><button class="x" type="button" data-del="${i}" aria-label="Remove ${H(h.t)}">×</button></td></tr>`; });
+  rows.push(`<tr><td><span class="tick"><span class="sw" style="background:repeating-linear-gradient(45deg,#c8cfd8 0 2px,#fff 2px 4px);border:1px solid #c8cfd8"></span>Optionality</span><span class="fname">Cash kept for opportunities · earns ${S.cashMode==='zero'?'0%':'B-TNTV'}</span></td><td class="num" style="font-size:12px">${S.cashMode==='zero'?'–':histLabel('B-TNTV')}</td>
+    <td><div class="wcell"><input id="w-opt" type="number" min="0" max="100" step="0.5" value="${S.opt}" aria-label="Optionality weight"><span>%</span></div></td><td colspan="2" class="fname" style="text-align:right">fixed</td><td></td></tr>`);
+  $('holdBody').innerHTML=rows.join('');
+  $('holdBody').querySelectorAll('tr[data-i]').forEach(tr=>{ const h=S.holdings[+tr.dataset.i];
+    tr.querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('change',()=>{ const f=el.dataset.f, v=el.value===''?null:Math.max(0,Math.min(100,+el.value)); h[f]= f==='w' ? (v||0) : v; if(f==='w') S.name='Custom'; save(); update(); })); });
+  $('holdBody').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{ S.holdings.splice(+b.dataset.del,1); S.name='Custom'; save(); update(); }));
+  $('w-opt').addEventListener('change',e=>{ S.opt=Math.max(0,Math.min(100,+e.target.value||0)); save(); update(); });
+  const tot=S.holdings.reduce((a,h)=>a+(+h.w||0),0)+(+S.opt||0);
+  $('wTotal').textContent=tot.toFixed(1)+'%';
+  $('wPill').innerHTML=Math.abs(tot-100)<0.05?'<span class="pill ok">100%</span>':`<span class="pill bad">${tot>100?'over':'under'} by ${Math.abs(tot-100).toFixed(1)}%</span>`;
+  $('mix').innerHTML=S.holdings.map((h,i)=>h.w>0?`<span title="${H(h.t)} ${h.w}%" style="flex:${h.w};background:${SLOTS[i%SLOTS.length]}"></span>`:'').join('')+(S.opt>0?`<span style="flex:${S.opt};background:#c8cfd8"></span>`:'');
+}
+$('normBtn').addEventListener('click',()=>{ const s=S.holdings.reduce((a,h)=>a+(+h.w||0),0), room=100-(+S.opt||0); if(s<=0){ toast('Give at least one fund a weight first.'); return; }
+  S.holdings.forEach(h=>{ h.w=Math.round((+h.w||0)/s*room*100)/100; }); save(); update(); });
+$('resetBtn').addEventListener('click',()=>{ const keep={mode:S.mode,rf:S.rf}; S=Object.assign(fresh(),keep); save(); syncControls(); update(); });
+$('clearBtn').addEventListener('click',()=>{ S.holdings=[]; S.name='Custom'; save(); update(); });
+
+/* ---------- backtest ---------- */
+let BT=null;
+function benchSeries(){ if(!S.benchOn) return null; const t=(S.bench||'').trim(); if(!DB.funds[t] && !DAILY.meta[t]) return null; const s=seriesOf(t); return s.empty?null:{t,s}; }
+function run(){
+  const P=portfolio(); if(P.err){ BT={err:P.err}; return; }
+  const {funds,a,b}=P, w=funds.map(f=>f.w), ser=funds.map(f=>f.s);
+  const path=E.simulate(GRID,ser,w,a,b,S.rebal), rf=(+S.rf||0)/100;
+  const st=E.stats(GRID,path,a,KIND,DAILY.ppy,rf,0.95);
+  const bs=benchSeries(); let bench=null;
+  if(bs){ const ba=Math.max(a,bs.s.s), bb=Math.min(b,bs.s.e); if(bb>ba){ const bp=E.simulate(GRID,[bs.s],[1],ba,bb,'N'); bench={t:bs.t,a:ba,b:bb,path:bp,stats:E.stats(GRID,bp,ba,KIND,DAILY.ppy,rf,0.95),s:bs.s}; } }
+  BT={funds,a,b,w,ser,path,stats:st,bench,msgs:P.msgs};
+}
+/* A fresh portfolio started on grid index s with the target weights, held to e. */
+function windowPath(grid, ser, w, s, e, mode){ if(!(e>s) || !ser.every(x=>E.covers(x,s,e))) return null; return E.simulate(grid,ser,w,s,e,mode); }
+function dailyDD(codes, w, fromD, toD){ // max drawdown on daily NAVs for the same weights, or null if any fund lacks daily data
+  if(!DAILY.ok) return null; const D=DAILY.dates; let s=E.idxOnOrBefore(D,fromD); if(s<0){ if(D.length && (Date.parse(D[0])-Date.parse(fromD))<=7*864e5) s=0; else return null; }
+  const e=E.idxOnOrBefore(D,toD); const ser=codes.map(t=>t==='CASH0'?{s:0,e:D.length-1,v:new Float64Array(D.length).fill(100)}:DAILY.ser[t]);
+  if(ser.some(x=>!x) || !(e>s)) return null; if(!ser.every(x=>E.covers(x,s,e))) return null;
+  if(Date.parse(D[e]) < Date.parse(toD)-10*864e5) return null;
+  const p=E.simulate({dates:D},ser,w,s,e,S.rebal==='N'?'N':S.rebal); return E.maxDD(D,p,s).dd; }
+const shiftY = (d,n) => (+d.slice(0,4)-n)+d.slice(4);
+function periodRows(){
+  const {funds,a,b,w,ser,bench}=BT, D=GRID.dates, rows=[], codes=funds.map(f=>f.t==='CASH0'?'CASH0':f.t);
+  const bser=bench?[bench.s]:null;
+  const mk=(label,s,e,note)=>{ const p=windowPath(GRID,ser,w,s,e,S.rebal); const r={label,from:D[s],to:D[e],note};
+    if(p){ r.ret=p[p.length-1]/100-1; const y=E.years(GRID.ts[s],GRID.ts[e]); r.ann=y>=0.98?Math.pow(1+r.ret,1/y)-1:null; r.dd=E.maxDD(D,p,s).dd; }
+    if(bser){ const bp=windowPath(GRID,bser,[1],s,e,'N'); if(bp){ r.bret=bp[bp.length-1]/100-1; r.bdd=E.maxDD(D,bp,s).dd; } }
+    if(KIND==='db'){ r.ddd=dailyDD(codes,w,D[s],D[e]); if(bench) r.bddd=dailyDD([bench.t],[1],D[s],D[e]); }
+    return r; };
+  const end=D[b], ey=+end.slice(0,4);
+  if(!end.endsWith('-12-31')){ const s=E.idxOnOrBefore(D,(ey-1)+'-12-31'); rows.push(s>=a ? mk('YTD '+ey,s,b) : {label:'YTD '+ey,na:true}); }
+  for(const [lab,n,j] of [['1Y',1,3],['3Y',3,4],['5Y',5,5],['10Y',10,6]]){
+    if(KIND==='db'){ // trailing windows from the database's own trailing returns, as of the database date
+      const tr=funds.map(f=>f.t==='CASH0'?0:DB.funds[f.t].tr[j]); const r=E.trailingBH(tr,w,n,n>1);
+      const row={label:lab+' †',from:shiftY(DB.asof,n),to:DB.asof};
+      if(r){ row.ret=r.ret; row.ann=r.annRet; } row.ddd=dailyDD(codes,w,row.from,row.to);
+      if(bench){ const bt=DB.funds[bench.t]&&DB.funds[bench.t].tr[j]; if(bt!=null){ const x=E.trailingBH([bt],[1],n,n>1); row.bret=x.ret; } row.bddd=dailyDD([bench.t],[1],row.from,row.to); }
+      if(row.ret==null) row.na=true; rows.push(row);
+    } else { const s=E.idxOnOrBefore(D,shiftY(end,n)); rows.push(s>=a && Date.parse(D[s])>=Date.parse(shiftY(end,n))-10*864e5 ? mk(lab,s,b) : {label:lab,na:true}); }
+  }
+  rows.push(Object.assign(mk('Since common start',a,b),{strong:true}));
+  const y0=+D[a].slice(0,4)+(D[a].endsWith('-12-31')?1:0);
+  for(let y=ey-(end.endsWith('-12-31')?0:1); y>=Math.max(y0, 1990); y--){
+    const s=E.idxOnOrBefore(D,(y-1)+'-12-31'), e=E.idxOnOrBefore(D,y+'-12-31');
+    if(s<a){ rows.push({label:String(y),na:true}); continue; } rows.push(mk(String(y),s,e)); }
+  return rows;
+}
+
+/* ---------- render ---------- */
+function renderWarn(){ const box=$('warn'); const m=[];
+  if(S.mode==='daily' && !DAILY.ok) m.push('Daily NAV data could not be loaded, so the fund database is used.');
+  if(KIND==='db' && (S.rebal==='M'||S.rebal==='Q')) m.push('The fund database has one return per calendar year, so monthly or quarterly rebalancing only applies to the daily-NAV part after the last database year-end. Switch the source to Daily NAV for a true monthly or quarterly test.');
+  if(BT && BT.msgs) m.push(...BT.msgs);
+  if(BT && BT.err) m.unshift(H(BT.err));
+  box.innerHTML = m.length ? `<div class="warn">${m.join('<br>')}</div>` : ''; }
+function kpi(label,val,sub,c){ return `<div class="kpi"><small>${label}</small><b class="${c||''}">${val}</b><small>${sub||''}</small></div>`; }
+function renderKPIs(){ const el=$('kpis'); if(!BT||BT.err){ el.innerHTML=''; return; }
+  const s=BT.stats, b=BT.bench&&BT.bench.stats, bt=BT.bench?H(BT.bench.t)+' ':'';
+  const d=s.dd; const rec=d.dd<0 ? (d.rec?`recovered ${fmtDate(d.rec)}`:'not yet recovered') : '';
+  el.innerHTML=[
+    kpi('CAGR',pct(s.cagr),`${fmtDate(GRID.dates[BT.a])} → ${fmtDate(GRID.dates[BT.b])}${b?` · ${bt}${pct(b.cagr)}`:''}`,cls(s.cagr)),
+    kpi('Volatility',pct(s.vol,1,false),`${KIND==='db'?`from ${s.nRets} calendar years${s.nRets<5?' (few points)':''}`:'daily, annualized'}${b?` · ${bt}${pct(b.vol,1,false)}`:''}`),
+    kpi('Sharpe',s.sharpe==null?'N/A':s.sharpe.toFixed(2),`risk-free ${(+S.rf).toFixed(1)}%${b&&b.sharpe!=null?` · ${bt}${b.sharpe.toFixed(2)}`:''}`),
+    kpi('Max drawdown',pct(d.dd,1),(d.dd<0?`peak ${fmtDate(d.peak)} → trough ${fmtDate(d.trough)}`:'no fall')+(b?` · ${bt}${pct(b.dd.dd,1)}`:''),'down'),
+    kpi('Recovery',d.dd<0?(d.rec?fmtDate(d.rec):'Not yet'):'–',d.dd<0?(d.rec?'back to the previous peak':'still below the peak'):''),
+    kpi('100 became',(BT.path[BT.path.length-1]).toFixed(1),`total ${pct(s.total,1)} · ${({N:'no rebalancing',M:'monthly',Q:'quarterly',Y:'yearly'})[S.rebal]}`)
+  ].join(''); }
+let chart, ddChart;
+function mkChart(id, yfmt){ Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; Chart.defaults.color='#46505c';
+  return new Chart($(id),{type:'line',data:{datasets:[]},options:{animation:false,parsing:false,normalized:true,responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false,axis:'x'},
+    plugins:{legend:{display:true,labels:{boxWidth:12,boxHeight:2}},decimation:{enabled:true,algorithm:'lttb',samples:800},
+      tooltip:{backgroundColor:'#fff',titleColor:'#0f1720',bodyColor:'#0f1720',borderColor:'#c8cfd8',borderWidth:1,bodyFont:{family:'"IBM Plex Mono", monospace',size:12},
+        callbacks:{title:it=>it.length?fmtDate(new Date(it[0].parsed.x).toISOString().slice(0,10)):'',label:c=>` ${c.dataset.label}: ${yfmt(c.parsed.y)}`}}},
+    scales:{x:{type:'linear',grid:{display:false},ticks:{maxRotation:0,autoSkipPadding:24,callback:v=>new Date(v).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'})}},
+      y:{position:'right',grid:{color:'#e9edf1'},ticks:{callback:v=>yfmt(v)}}}}}); }
+function line(label,color,xs,ys,dash,width){ return {label,borderColor:color,backgroundColor:color,data:xs.map((x,i)=>({x,y:ys[i]})),pointRadius:xs.length<40?2:0,borderWidth:width||2,borderDash:dash||[],tension:0}; }
+function renderCharts(){
+  if(!chart){ chart=mkChart('chart',v=>(+v).toFixed(1)); ddChart=mkChart('ddChart',v=>(v).toFixed(1)+'%'); }
+  if(!BT||BT.err){ chart.data.datasets=[]; ddChart.data.datasets=[]; chart.update(); ddChart.update(); return; }
+  const {a,b,path}=BT, xs=GRID.ts.slice(a,b+1), sets=[line(S.name||'Portfolio','#0f1720',xs,Array.from(path),null,2.5)], dds=[line(S.name||'Portfolio','#c23434',xs,E.ddPath(path).map(x=>x*100))];
+  if(BT.bench){ const B=BT.bench, bx=GRID.ts.slice(B.a,B.b+1), base=path[B.a-a]/100; sets.push(line(B.t,'#0b57a4',bx,Array.from(B.path).map(v=>v*base),[6,4])); dds.push(line(B.t,'#0b57a4',bx,E.ddPath(B.path).map(x=>x*100),[6,4],1.5)); }
+  if(S.showFunds) BT.funds.forEach((f,i)=>{ if(f.cash) return; const k=S.holdings.findIndex(h=>h.t===f.t); const v0=E.at(f.s,a); sets.push(line(f.t,SLOTS[(k<0?i:k)%SLOTS.length],xs,xs.map((_,j)=>E.at(f.s,a+j)/v0*100),null,1.2)); });
+  chart.data.datasets=sets; chart.options.scales.y.type=S.logY?'logarithmic':'linear'; chart.update(); ddChart.data.datasets=dds; ddChart.update();
+  $('chartNote').textContent = KIND==='db'
+    ? `Points are calendar year-ends from the fund database (${DB.file}, as of ${fmtDate(DB.asof)}), then daily NAVs after ${fmtDate(GRID.lastYE)} where the SEC/Finnomena feed has the fund. Year-end points hide falls inside a year, so the drawdown chart understates intra-year drops before ${GRID.lastYE.slice(0,4)}; the period table also shows daily-NAV drawdowns where available.`
+    : `Daily NAV (dividends reinvested) from the SEC Thailand feed with Finnomena filling recent gaps, through ${fmtDate(DAILY.asof)}. This mode ignores the fund database.`; }
+function renderPeriods(){ const t=$('perTable'); if(!BT||BT.err){ t.innerHTML=''; $('perNote').textContent=''; return; }
+  const rows=periodRows(), db=KIND==='db', bn=BT.bench?H(BT.bench.t):null;
+  const c=(x,d)=>`<td class="${cls(x)}">${pct(x,d==null?2:d)}</td>`;
+  t.innerHTML=`<thead><tr><th>Period</th><th>From</th><th>To</th><th>Return</th><th>Annualized</th><th>Max DD${db?' (data points)':''}</th>${db?'<th>Max DD (daily NAV)</th>':''}${bn?`<th>${bn} return</th><th>${bn} max DD${db?' (daily)':''}</th>`:''}</tr></thead><tbody>`+
+    rows.map(r=>r.na&&r.ret==null?`<tr><td>${H(r.label)}</td><td colspan="${5+(db?1:0)+(bn?2:0)}" class="na" style="text-align:left">N/A – not every fund has data for this whole period</td></tr>`:
+      `<tr class="${r.strong?'portrow':''}"><td>${H(r.label)}</td><td>${fmtDate(r.from)}</td><td>${fmtDate(r.to)}</td>${c(r.ret)}${c(r.ann)}${r.label.includes('†')?'<td class="na">N/A</td>':c(r.dd,1)}${db?c(r.ddd,1):''}${bn?c(r.bret)+c(db?r.bddd:r.bdd,1):''}</tr>`).join('')+'</tbody>';
+  $('perNote').innerHTML = `Each row is a fresh portfolio started on the "From" date at your target weights${S.rebal!=='N'?` and rebalanced ${({M:'monthly',Q:'quarterly',Y:'yearly'})[S.rebal]}`:''}. N/A means at least one fund has no data for the whole period; nothing is filled in. Annualized is shown for periods longer than a year.`+
+    (db?` † 1Y–10Y use the database's own trailing returns as of ${fmtDate(DB.asof)} (3Y–10Y are annualized in the file), combined as buy-and-hold, which is exact only without rebalancing. Max DD (data points) uses the year-end points (plus daily points after ${GRID.lastYE.slice(0,4)}); Max DD (daily NAV) uses the SEC/Finnomena daily NAVs for the same weights and is N/A when any fund lacks daily data for the window.`:''); }
+
+/* ---------- optimizer ---------- */
+const MODELS=[['cur','Current'],['ew','Equal weight'],['iv','Inverse volatility'],['mv','Shrinkage min-variance'],['ms','Max Sharpe'],['rp','Risk parity (ERC)'],['hrp','HRP'],['cvar','Min CVaR'],['md','Max diversification'],['mdd','Min max drawdown']];
+const NOTES={ew:'Every fund the same weight. Nothing estimated, so nothing to overfit.',iv:'Weights by 1/volatility; ignores correlation.',mv:'Lowest variance using the shrunk covariance. No return forecast.',ms:'Highest (mean − risk-free)/volatility on historical means. Most sensitive to estimation error.',rp:'Each fund adds the same share of risk (projected onto your limits).',hrp:'Clusters similar funds and splits risk down the tree (projected onto your limits).',cvar:'Lowest average loss in the worst periods (Rockafellar-Uryasev).',md:'Maximizes weighted volatility / portfolio volatility.',mdd:'New: searches for the weights with the shallowest max drawdown on this backtest path, using your rebalancing rule.'};
+let OPT=null, scatter;
+function runOptimizer(){
+  const warn=$('optWarn'); warn.innerHTML=''; OPT=null;
+  const minY=+S.minYears, cands=[], skipped=[];
+  for(const h of S.holdings){ const s=seriesOf(h.t); if(s.empty){ skipped.push(h.t); continue; } if(minY>0 && E.years(GRID.ts[s.s],GRID.ts[s.e])<minY){ skipped.push(h.t); continue; } cands.push({h,s}); }
+  if(cands.length<2){ warn.innerHTML='<div class="warn">Add at least two funds with enough history to optimize.</div>'; return; }
+  const optW=(+S.opt||0)/100, cash=optW>0?seriesOf(cashCode()):null;
+  const ser=cands.map(c=>c.s).concat(cash?[cash]:[]);
+  let [a,b]=E.commonRange(ser); const lb=+S.lookback; if(lb) a=Math.max(a,E.idxOnOrBefore(GRID.dates,shiftY(GRID.dates[b],lb)));
+  if(!(b>a)){ warn.innerHTML='<div class="warn">These funds have no overlapping history.</div>'; return; }
+  const n=cands.length, sub=cands.map(c=>c.s);
+  const P0=Array.from({length:b-a+1},(_,k)=>a+k);
+  let idx = KIND==='db' ? P0.filter(i=>GRID.dates[i].endsWith('-12-31')) : P0;
+  const R=[]; for(let k=1;k<idx.length;k++) R.push(sub.map(s=>E.at(s,idx[k])/E.at(s,idx[k-1])-1));
+  const f = KIND==='db' ? 1 : DAILY.ppy;
+  if(R.length<3 || (KIND==='daily' && R.length<120)){ warn.innerHTML=`<div class="warn">Only ${R.length} shared ${KIND==='db'?'calendar years':'days'} of returns. One of the funds is too new to optimize${KIND==='db'?' on yearly data; try the Daily NAV source':''}.</div>`; return; }
+  const {mu:md,S:Sd}=E.covMatrix(R); let Cd=Sd, delta=0;
+  if(S.cov==='lwcc'){ const r=E.ledoitWolfCC(R,md); Cd=r.C; delta=r.delta; } else if(S.cov==='lw'){ const r=E.ledoitWolf(R,md,Sd); Cd=r.C; delta=r.delta; }
+  const C=Cd.map(r=>r.map(v=>v*f)), mu=md.map(v=>v*f), sig=C.map((r,i)=>Math.sqrt(r[i])), rf=(+S.rf||0)/100;
+  const Bn=E.bounds(n, cands.map(c=>(c.h.lo??S.gMin)/100), cands.map(c=>(c.h.hi??S.gMax)/100));
+  const pw=cands.map(c=>+c.h.w||0), ps=pw.reduce((x,y)=>x+y,0);
+  const W={}; W.cur = ps>0 ? pw.map(v=>v/ps) : new Array(n).fill(1/n);
+  W.ew=E.projBox(new Array(n).fill(1/n),Bn);
+  const iv=sig.map(s=>1/s), ivs=iv.reduce((x,y)=>x+y,0); W.iv=E.projBox(iv.map(v=>v/ivs),Bn);
+  W.mv=E.minVar(C,Bn);
+  const starts=[W.ew,W.mv,W.iv,...cands.map((_,i)=>cands.map((_,j)=>i===j?1:0))];
+  const anyPos=mu.some(m=>m>rf); W.ms = anyPos ? E.maxRatio(C,mu,rf,Bn,starts) : W.mv.slice();
+  W.rp=E.projBox(E.riskParity(C),Bn); W.hrp=E.projBox(E.hrp(C),Bn);
+  const alpha=+S.alpha; W.cvar=E.meanCVaR(R,alpha,Bn,null,1500,W.mv);
+  W.md=E.maxRatio(C,sig,0,Bn,starts);
+  const full=w=>cash?w.map(x=>x*(1-optW)).concat([optW]):w;
+  const pathFn=w=>E.simulate(GRID,ser,full(w),a,b,S.rebal);
+  W.mdd=E.minMaxDD(pathFn,Bn,[W.mv,W.cvar,W.ew,W.cur.map(x=>x)].map(w=>E.projBox(w,Bn)),KIND==='db'?3000:900,11);
+  const stats={}; for(const [k] of MODELS){ const p=pathFn(W[k]); stats[k]=Object.assign(E.stats(GRID,p,a,KIND,DAILY.ppy,rf,alpha),{er:dot(mu,W[k]),ev:Math.sqrt(dot(W[k],E.mv(C,W[k])))}); }
+  const lam=[0,0.02,0.05,0.1,0.2,0.35,0.5,0.75,1,1.5,2,3,5,8,13,20,40]; const fr=lam.map(l=>{ const w=E.minVar(C,Bn,mu.map(m=>m*l)); return {x:Math.sqrt(dot(w,E.mv(C,w)))*100,y:dot(mu,w)*100}; }).sort((p,q)=>p.x-q.x);
+  OPT={cands,W,stats,a,b,mu,sig,fr,delta,T:R.length,optW};
+  const msgs=[...Bn.msgs];
+  if(skipped.length) msgs.push(`Left out (no or too little history under your short-history setting): ${H(skipped.join(', '))}.`);
+  msgs.push(`Fitted on ${R.length} ${KIND==='db'?'calendar-year':'daily'} returns, ${fmtDate(GRID.dates[a])} → ${fmtDate(GRID.dates[b])}${S.cov!=='sample'?`, covariance shrinkage ${(delta*100).toFixed(0)}%`:''}.`);
+  if(KIND==='db' && R.length<n+3) msgs.push(`That is very few years for ${n} funds, so the weights are fragile. The Daily NAV source gives the optimizer far more data points.`);
+  if(!anyPos) msgs.push('No fund beat the risk-free rate in this window, so Max Sharpe falls back to Min variance.');
+  warn.innerHTML=`<div class="warn">${msgs.join(' ')}</div>`;
+}
+const dot=E.dot;
+function renderOptimizer(){
+  const t=$('wtTable'); if(!OPT){ t.innerHTML=''; if(scatter){ scatter.data.datasets=[]; scatter.update(); } $('models').innerHTML=''; return; }
+  const {cands,W,stats}=OPT, ks=MODELS.map(m=>m[0]);
+  const cell=x=>`<td><div class="bar"><i style="width:${Math.round(x*40)}px"></i>${(x*100).toFixed(1)}%</div></td>`;
+  t.innerHTML=`<thead><tr><th>Fund</th>${MODELS.map(([k,l])=>`<th class="${k==='cur'?'cur':''}">${l}${k!=='cur'?`<button class="btn apply" type="button" data-k="${k}">Apply</button>`:''}</th>`).join('')}</tr></thead><tbody>`+
+    cands.map((c,i)=>`<tr><td>${H(c.h.t)}</td>${ks.map(k=>cell(W[k][i]*(1-OPT.optW))).join('')}</tr>`).join('')+
+    (OPT.optW>0?`<tr><td>Optionality (fixed)</td>${ks.map(()=>cell(OPT.optW)).join('')}</tr>`:'')+
+    [['CAGR',s=>pct(s.cagr)],['Volatility',s=>pct(s.vol,1,false)],['Sharpe',s=>s.sharpe==null?'N/A':s.sharpe.toFixed(2)],['Max drawdown',s=>pct(s.dd.dd,1)],[`CVaR ${Math.round(+S.alpha*100)}% (${KIND==='db'?'yearly':'daily'})`,s=>pct(s.cvar,KIND==='db'?1:2)]]
+      .map(([l,fn])=>`<tr class="metric"><td>${l}</td>${ks.map(k=>`<td>${fn(stats[k])}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  t.querySelectorAll('[data-k]').forEach(btn=>btn.addEventListener('click',()=>{ const k=btn.dataset.k, room=100-(+S.opt||0);
+    cands.forEach((c,i)=>{ c.h.w=Math.round(W[k][i]*room*10)/10; }); S.holdings.forEach(h=>{ if(!cands.some(c=>c.h===h)) h.w=0; });
+    S.name=MODELS.find(m=>m[0]===k)[1]+' weights'; save(); update(); toast('Applied '+MODELS.find(m=>m[0]===k)[1]+' weights to the backtest.'); window.scrollTo({top:0,behavior:'smooth'}); }));
+  const pts=k=>({x:stats[k].ev*100,y:stats[k].er*100});
+  const sets=[{label:'Efficient frontier',type:'line',data:OPT.fr,borderColor:'#7a8490',borderWidth:1.5,pointRadius:0,showLine:true},
+    {label:'Funds',data:cands.map((c,i)=>({x:OPT.sig[i]*100,y:OPT.mu[i]*100,t:c.h.t})),backgroundColor:'#c8cfd8',pointRadius:4},
+    ...MODELS.map(([k,l],i)=>({label:l,data:[pts(k)],backgroundColor:k==='cur'?'#0f1720':SLOTS[i%SLOTS.length],pointRadius:k==='cur'?7:5,pointStyle:k==='cur'?'rectRot':'circle'}))];
+  if(!scatter) scatter=new Chart($('scatter'),{type:'scatter',data:{datasets:[]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,font:{size:11}}},tooltip:{callbacks:{label:c=>` ${c.raw.t||c.dataset.label}: vol ${c.parsed.x.toFixed(1)}%, return ${c.parsed.y.toFixed(1)}%`}}},
+    scales:{x:{title:{display:true,text:'Volatility, % a year (in-sample)'}},y:{title:{display:true,text:'Mean return, % a year (in-sample)'}}}}});
+  scatter.data.datasets=sets; scatter.update();
+  $('models').innerHTML=MODELS.filter(m=>m[0]!=='cur').map(([k,l])=>`<div class="model"><b>${l}</b>${NOTES[k]}</div>`).join('')+`<div class="model"><b>Not ported</b>Black-Litterman views and the noise simulator stay on the <a href="../thai/">daily dashboard</a>.</div>`;
+}
+
+/* ---------- controls ---------- */
+function syncControls(){ $('mode').value=S.mode; $('rebal').value=S.rebal; $('minYears').value=S.minYears; $('dropLaunch').checked=S.dropLaunch; $('rf').value=S.rf; $('cashMode').value=S.cashMode; $('bench').value=S.bench; $('benchOn').checked=S.benchOn; $('showFunds').checked=S.showFunds; $('logY').checked=S.logY; $('covMode').value=S.cov; $('lookback').value=S.lookback; $('gMin').value=S.gMin; $('gMax').value=S.gMax; $('cvAlpha').value=S.alpha; }
+[['mode','mode'],['rebal','rebal'],['minYears','minYears'],['cashMode','cashMode'],['covMode','cov'],['lookback','lookback'],['cvAlpha','alpha']].forEach(([id,k])=>$(id).addEventListener('change',e=>{ S[k]=e.target.value; save(); update(); }));
+[['dropLaunch','dropLaunch'],['benchOn','benchOn'],['showFunds','showFunds'],['logY','logY']].forEach(([id,k])=>$(id).addEventListener('change',e=>{ S[k]=e.target.checked; save(); update(k==='showFunds'||k==='logY'); }));
+$('rf').addEventListener('change',e=>{ S.rf=+e.target.value||0; save(); update(); });
+$('bench').addEventListener('change',e=>{ const v=e.target.value.trim(); const f=DB.list.find(x=>x.t.toUpperCase()===v.toUpperCase()); if(!f){ toast(`${v} is not in the fund database.`); e.target.value=S.bench; return; } S.bench=f.t; e.target.value=f.t; save(); update(); });
+['gMin','gMax'].forEach(id=>$(id).addEventListener('change',e=>{ S[id]=Math.max(0,Math.min(100,+e.target.value||0)); if(id==='gMax'&&!S.gMax) S.gMax=100; save(); update(); }));
+$('optBtn').addEventListener('click',()=>{ runOptimizer(); renderOptimizer(); });
+
+let busy=0;
+async function update(chartsOnly){
+  const my=++busy;
+  const codes=S.holdings.map(h=>h.t).concat(['B-TNTV', S.bench]);
+  await ensureDaily(codes); if(my!==busy) return;
+  buildGrid(); renderHoldings();
+  if(!chartsOnly){ run(); }
+  renderWarn(); renderKPIs(); renderCharts(); if(!chartsOnly){ renderPeriods(); setTimeout(()=>{ if(my!==busy) return; runOptimizer(); renderOptimizer(); },30); }
+}
+(async function init(){
+  load(); syncControls();
+  try{ await Promise.all([loadDB(), loadDaily()]); }catch(e){ $('stamp').textContent='Could not load the fund database.'; return; }
+  $('benchList').innerHTML=['K-WORLDX','SCBSET50','K-SET50','SCBRMWORLD(A)','SCBS&P500'].filter(t=>DB.funds[t]).map(t=>`<option value="${H(t)}">`).join('');
+  if(!DB.funds[S.bench]) S.bench=DB.funds['K-WORLDX']?'K-WORLDX':'';
+  $('stamp').textContent=`Fund database as of ${fmtDate(DB.asof)} · ${DB.list.length.toLocaleString('en-US')} funds`;
+  $('freshMeta').textContent=`Calendar years ${DB.years[0]}–${DB.years[DB.years.length-1]} from ${DB.file}. `+(DAILY.ok?`Daily NAV after that: SEC + Finnomena, through ${fmtDate(DAILY.asof)}.`:'Daily NAV feed not available, so history ends at the last database year.');
+  $('foot').innerHTML=`<b>How the two sources combine.</b> The monthly fund database is the primary history: each fund's calendar-year returns (${DB.years[0]}–${DB.years[DB.years.length-1]}) are chained into year-end values exactly as published. The SEC/Finnomena daily NAV feed is used only after ${DB.years[DB.years.length-1]}-12-31, as day-to-day ratios chained onto the last database value, so it never replaces a database number. Funds missing from the daily feed stop at the last database year-end. The database's trailing 1Y–10Y figures (as of ${fmtDate(DB.asof)}) feed the 1Y–10Y rows. Returns are in baht, NAV to NAV, before front-end fees and switching costs. For research and education, not investment advice.`;
+  update();
+})();
+
+</script>

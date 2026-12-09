@@ -40,6 +40,13 @@ jobs:
           cp -r "$RUNNER_TEMP/work/out/." site/
           mkdir -p site/build && cp scripts/refresh.py site/build/refresh.py.txt
 
+      # ---- Thai fund database backtest (/thai-funds-backtest) ----
+      - name: Build Thai fund database page
+        run: |
+          python3 -I scripts/build_thai_fund_db.py data/thai-fund-db thai-funds-backtest/funddb.json || echo "::warning::Fund database rebuild failed; deploying the committed funddb.json"
+          mkdir -p site/thai-funds-backtest
+          cp thai-funds-backtest/index.html thai-funds-backtest/engine.js thai-funds-backtest/funddb.json site/thai-funds-backtest/
+
       # ---- Thai funds (SEC Thailand Open API) ----
       - name: Restore Thai NAV history
         id: thai_restore
