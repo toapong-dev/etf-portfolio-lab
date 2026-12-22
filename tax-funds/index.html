@@ -247,10 +247,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 // Portfolios live only in this browser: [{id,name,asof,h:[[fund,wrapper,category,value,P/L|null]],pend:[[fund,amount,wrapper,category]],quota}]
 const LS="tf1.";
 const readList=()=>{try{const a=JSON.parse(localStorage.getItem(LS+"list"));return Array.isArray(a)?a:[]}catch(e){return []}};
-const EXAMPLE={id:"example",name:"Example",asof:"made-up figures",h:[["K-GTECHRMF","RMF","",180000,22000],["MM-RMF","RMF","",240000,6000],["K-GDRMF","RMF","",60000,9000],["SCBRM1","RMF","",150000,4000],["SCBRMWORLD(A)","RMF","",90000,7000],["B-INDIAMRMF","RMF","",50000,-3000],["K-ESGSI-ThaiESG","ThaiESG","",70000,2000],["B-SI-THAIESG","ThaiESG","",30000,300]],pend:[],quota:{RMF:[300000,100000],ThaiESG:[100000,40000]}};
+// Made-up demo, not anyone's holdings: 9M THB in RMF and 1M in ThaiESG, with a target mix so every step has something to show
+const DEMO={id:"demo",name:"Demo",asof:"made-up figures",h:[
+["SCBRMS&P500","RMF","",1800000,260000],["SCBRM1","RMF","",1200000,30000],["RMF4","RMF","",1100000,20000],["KFEQRMF","RMF","",1000000,-90000],["KT-WTAI RMF","RMF","",900000,210000],
+["KT-WEQ RMF","RMF","",800000,70000],["KFAFIXRMF","RMF","",800000,25000],["SCBRMGHC","RMF","",500000,-20000],["KFINDIARMF","RMF","",500000,35000],["SCBGOLDHRMF","RMF","",400000,110000],
+["KTAG-ThaiESG","ThaiESG","",600000,15000],["KFGBTHAIESG-A","ThaiESG","",400000,5000]],pend:[],quota:{RMF:[500000,300000],ThaiESG:[300000,100000]},
+plan:{R:[["EQ : US",15],["EQ : DM",20],["EQ : Global Tech/Innovation",8],["EQ : Global Healthcare",5],["EQ : India",5],["EQ : Thai (Large)",5],["Thai Bond : Short-term",10],["Thai Bond : Money Market",7],["Thai Bond : Mid-term",15],["Commodity : Gold",10]],
+X:[["EQ : US",14],["EQ : DM",18],["EQ : Global Tech/Innovation",7],["EQ : Global Healthcare",5],["EQ : India",5],["EQ : Thai (Large)",5],["Thai Bond : Short-term",9],["Thai Bond : Money Market",6],["Thai Bond : Mid-term",13],["Commodity : Gold",8],["EQ : Thai (ESG)",6],["Thai Bond : Long-term",4]]}};
 const LIST=readList();
 let curId="";try{curId=localStorage.getItem(LS+"cur")||""}catch(e){}
-const PF=LIST.find(p=>p.id===curId)||LIST[0]||EXAMPLE,PNS=PF.name+(/s$/i.test(PF.name)?"’":"’s"),NS=LS+PF.id+".";
+const PF=curId===DEMO.id?DEMO:LIST.find(p=>p.id===curId)||LIST[0]||DEMO,PNS=PF.name+(/s$/i.test(PF.name)?"’":"’s"),NS=LS+PF.id+".";
 const store={get(k,d){try{const v=localStorage.getItem(NS+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}}};
 
 let FD;
@@ -273,7 +279,7 @@ const ALLCATS=CATS.filter(c=>c!=="AVP Category");
 const GROUPS=[["All Thai bond",c=>/^Thai Bond/.test(c)],["All foreign bond & income",c=>/^(Foreign Bond|Income)/.test(c)],["All Thai equity",c=>/^EQ : Thai/.test(c)],["All China equity",c=>/^EQ : (China|Hong Kong|Thematic - China)/.test(c)],["All global sector & thematic equity",c=>/^EQ : (Global |Thematic)/.test(c)],["All asset allocation",c=>/^Asset Allocation/.test(c)],["All gold & commodity",c=>/^Commodity/.test(c)],["All property / REITs",c=>/^Property/.test(c)],["All equity",c=>/^EQ/.test(c)]];
 const GN=GROUPS.map(g=>g[0]);
 
-const st={scope:store.get("scope","R"),band:store.get("band",10),cash:store.get("cash",null),cashE:store.get("cashE",null),pend:store.get("pend","1"),plan:{R:store.get("planR",null),X:store.get("planX",null)}};
+const st={scope:store.get("scope",PF===DEMO?"X":"R"),band:store.get("band",10),cash:store.get("cash",null),cashE:store.get("cashE",null),pend:store.get("pend","1"),plan:{R:store.get("planR",null),X:store.get("planX",null)}};
 if(st.cash==null)st.cash=qLeft("RMF");if(st.cashE==null)st.cashE=qLeft("ThaiESG");
 const amcOf=n=>DBC[n]?.amc||"Other";
 const catOf=r=>r[2]||DBC[r[0]]?.cat||"Others";
@@ -286,7 +292,7 @@ const psum=()=>plan().reduce((a,p)=>a+(+p.pct||0),0);
 function rowOf(cat,p){p=p||plan();let i=p.findIndex(x=>x.type===cat);if(i>=0)return i;for(const [g,t] of GROUPS){if(!t(cat))continue;i=p.findIndex(x=>x.type===g);if(i>=0)return i}return -1}
 const coarse=c=>/^Thai Bond/.test(c)?"All Thai bond":/^EQ : Thai/.test(c)?"All Thai equity":/^EQ : (China|Hong Kong|Thematic - China)/.test(c)?"All China equity":/^EQ : (Global |Thematic)/.test(c)?"All global sector & thematic equity":/^(Foreign Bond|Income)/.test(c)?"All foreign bond & income":c;
 function mixPlan(rs){if(!rs.length)return [];const tot=rs.reduce((a,r)=>a+r[3],0),o={};rs.forEach(r=>{const k=catOf(r);o[k]=(o[k]||0)+r[3]});const p=Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([t,v])=>({type:t,pct:Math.round(v/tot*10000)/100}));p[0].pct=Math.round((p[0].pct+100-p.reduce((a,x)=>a+x.pct,0))*100)/100;return p}
-["R","X"].forEach(s=>{if(!st.plan[s])st.plan[s]=mixPlan(rows(s))});
+["R","X"].forEach(s=>{if(!st.plan[s])st.plan[s]=PF.plan?.[s]?.map(([type,pct])=>({type,pct}))||mixPlan(rows(s))});
 if(!rows("R").length){st.scope="X";$("sR").disabled=true}
 const inBand=(c,t,b)=>t===0?c<1:c>=t*(1-b)&&c<=t*(1+b);
 
@@ -405,8 +411,8 @@ buildPend();
 // ---- portfolios saved in this browser ----
 const num=v=>{const s=String(v??"").trim().replace(/−/g,"-").replace(/^([^.,]*\d),(\d{1,2}\)?)$/,"$1.$2"),n=parseFloat(s.replace(/[^0-9.\-]/g,""));return isNaN(n)?0:/^\(.*\)$/.test(s)?-Math.abs(n):n};
 function showUpd(){
-  $("updT").textContent=`${PF===EXAMPLE?"This is a made-up example. Add your own holdings to replace it.":`Holdings: ${META.sheet}. Saved in this browser only.`} Fund database: ${META.db}.`;
-  $("srcNote").textContent=PF===EXAMPLE?"Holdings: made-up example.":`Holdings: entered by you, ${META.sheet}. They are saved in this browser only.`;
+  $("updT").textContent=`${PF===DEMO?"Demo with made-up figures. Add your own holdings to see your portfolio; they are kept apart from this demo.":`Holdings: ${META.sheet}. Saved in this browser only.`} Fund database: ${META.db}.`;
+  $("srcNote").textContent=PF===DEMO?"Holdings: made-up demo.":`Holdings: entered by you, ${META.sheet}. They are saved in this browser only.`;
   $("qNote").textContent=`Pending orders: ${PEND.length?PEND.map(p=>`${p[0]} ${fmt(p[1])}`).join(", "):"none"}. Limits: RMF ${qSet("RMF")?`${fmt(QUOTA.RMF[1])} of ${fmt(QUOTA.RMF[0])} used`:"not filled in"}, ThaiESG ${qSet("ThaiESG")?`${fmt(QUOTA.ThaiESG[1])} of ${fmt(QUOTA.ThaiESG[0])} used`:"not filled in"}.`;
   $("dbD").textContent=META.db}
 const wrapOf=a=>/esgx/i.test(a)?"ThaiESGX":/esg/i.test(a)?"ThaiESG":/ssfx/i.test(a)?"SSFX":/ssf/i.test(a)?"SSF":/rmf/i.test(a)?"RMF":"";
@@ -491,7 +497,7 @@ async function readCsv(file){
   return {...r,file:file.name}}
 const msg=(m,bad)=>{$("pfMsg").textContent=m;$("pfMsg").className="small"+(bad?" bad":"")};
 function openForm(){$("pfForm").hidden=false;$("pfEdit").setAttribute("aria-expanded","true");msg("");
-  const ex=PF===EXAMPLE;$("pfName").value=ex?"My funds":PF.name;qTyped=false;fillQuota(ex?null:QUOTA);$("pfTpl").textContent=ex?"Download an example CSV":`Download ${PF.name} as CSV to edit`}
+  const ex=PF===DEMO;$("pfName").value=ex?"My funds":PF.name;qTyped=false;fillQuota(ex?null:QUOTA);$("pfTpl").textContent=ex?"Download the demo as an example CSV":`Download ${PF.name} as CSV to edit`}
 // limits follow the named portfolio unless they were typed in by hand
 let qTyped=false;Q4.forEach(([i])=>[0,1].forEach(n=>$(i+n).addEventListener("input",()=>{qTyped=true})));
 $("pfName").addEventListener("input",()=>{const p=readList().find(x=>x.name===$("pfName").value.trim());if(!qTyped)fillQuota({...p?.quota,...CSV?.quota});preview()});
@@ -500,11 +506,11 @@ $("pfCsv").addEventListener("change",async e=>{const f=e.target.files[0];CSV=nul
   preview()});
 $("pfTpl").addEventListener("click",()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;dl(`${PF.name.replace(/[^\p{L}\p{N}\p{M}]+/gu,"-")}-holdings.csv`,"text/csv","\uFEFF"+[["Fund","Wrapper","Category","Value (THB)","Profit/Loss (THB)"],...H.map(r=>[r[0],r[1],catOf(r),r[3],r[4]])].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n")});
 const closeForm=()=>{CSV=null;$("pfCsv").value="";preview();$("pfForm").hidden=true;$("pfEdit").setAttribute("aria-expanded","false")};
-$("pfSel").innerHTML=(LIST.length?LIST:[EXAMPLE]).map(p=>`<option value="${esc(p.id)}"${p.id===PF.id?" selected":""}>${esc(p.name)}</option>`).join("");
+$("pfSel").innerHTML=[...LIST,DEMO].map(p=>`<option value="${esc(p.id)}"${p.id===PF.id?" selected":""}>${esc(p.name)}${p===DEMO?" (made-up figures)":""}</option>`).join("");
 $("pfSel").addEventListener("change",e=>{localStorage.setItem(LS+"cur",e.target.value);location.reload()});
 $("pfEdit").addEventListener("click",()=>$("pfForm").hidden?openForm():closeForm());
 $("pfCancel").addEventListener("click",closeForm);
-$("pfSave").disabled=$("pfDel").disabled=!LIST.length;
+$("pfSave").disabled=!LIST.length;$("pfDel").disabled=PF===DEMO;
 $("pfFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());saveAll((Array.isArray(d?.portfolios)?d.portfolios:[d]).map(cleanPf))}catch(x){msg("Couldn’t load that file: "+x.message+".",true);e.target.value=""}});
 $("pfForm").addEventListener("submit",e=>{e.preventDefault();
@@ -676,7 +682,6 @@ function renderSwChk(){
 renderSwChk();
 renderBIC();
 showUpd();
-if(!LIST.length)openForm();
 })();
 </script>
 </body>

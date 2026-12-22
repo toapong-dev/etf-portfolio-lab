@@ -90,7 +90,7 @@ To preview locally, copy `thai-funds-backtest/` into a folder next to a `thai/` 
 
 Compares a portfolio of Thai tax-saving funds (RMF, ThaiESG, ThaiESGX, SSF, SSFX) with a target mix, then lists same-AMC switches, new-money buys, projections and the top 5 funds per category. Categories, fund houses and returns come from `thai-funds-backtest/funddb.json`.
 
-**Never commit holdings.** The page ships with a made-up example only. Real holdings are uploaded as a CSV, pasted in or loaded from a backup file. The files are read in the browser, and holdings are kept in the browser's `localStorage`; nothing is sent to a server.
+**Never commit holdings.** The page ships with a made-up 10M THB demo only. Real holdings are uploaded as a CSV, pasted in or loaded from a backup file. The files are read in the browser, and holdings are kept in the browser's `localStorage`; nothing is sent to a server.
 
 The CSV needs a fund column and a value column; wrapper, category, profit/loss and as-of date are optional. Rows that are not tax funds are skipped, and the page shows the changes before saving.
 
