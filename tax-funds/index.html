@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thai tax fund rebalancing</title>
+<meta name="description" content="Plan switches and new buys for Thai tax-saving funds (RMF, ThaiESG, ThaiESGX, SSF). Your holdings stay in your browser.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#faf6fb;--line:#e6dbea;--ink:#1a0f1f;--mute:#66566f;--rose:#c92a5b;--dusk:#8f7aa8;--ok:#1d7f55;--warn:#a86a12;--soft:#f1eaf4;--alt:#f8f3f9}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--alt)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.08;margin:0 0 10px}
+h1{font-size:clamp(30px,4.4vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 8px}
+p{margin:0 0 10px;max-width:72ch}
+.mute{color:var(--mute)}.small{font-size:14px}
+.step{display:inline-block;font:600 14px Inter,sans-serif;color:var(--rose);margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 18px}
+.seg button{background:#fff;color:var(--ink);border:0;border-radius:0;min-height:44px;padding:0 20px;font:500 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px 28px;margin-top:8px}
+.fig b{display:block;font:300 clamp(26px,3.2vw,38px)/1.1 "Inter Tight",sans-serif}
+.fig span{color:var(--mute);font-size:14px}
+.fig.hot b{color:var(--rose)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.hb{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;padding:5px 0}
+.hb .t{height:14px;background:var(--soft);border-radius:4px;position:relative}
+.hb .f{position:absolute;inset:0 auto 0 0;background:var(--dusk);border-radius:4px}
+.cmp{display:grid;gap:14px}
+.cmp .r .lab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;margin-bottom:4px}
+.cmp .t{height:12px;background:var(--soft);border-radius:4px;position:relative;margin:3px 0}
+.cmp .f{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.f.now{background:var(--dusk)}.f.tg{background:var(--ink)}.f.over{background:var(--rose)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+select,input{font:16px Inter,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px;width:100%}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button{font:500 15px Inter,sans-serif;color:#fff;background:var(--rose);border:0;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px 64px 32px;gap:8px;align-items:center;margin-bottom:8px}.prow .num{text-align:right;font-variant-numeric:tabular-nums}.prow .lab2{font-size:14px;line-height:1.3}.prow .tv{font-size:13px;line-height:1.3}.phead{font-size:12px;color:var(--mute);margin-bottom:4px}.prow .pa{font-size:13px;line-height:1.3;color:var(--ink)}.prow .pa b{font-weight:600}.cmp .pa{color:var(--ink);font-weight:600}
+.prow button{padding:0;font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.sum{font-size:15px;color:var(--mute)}.sum.bad{color:var(--rose);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:13px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px}
+.buy{background:rgba(29,127,85,.12);color:var(--ok)}
+.sell{background:rgba(201,42,91,.1);color:var(--rose)}
+.todo{display:grid;gap:22px}
+.amc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.amc h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.sw:first-of-type{border-top:0}
+.sw b{font-weight:600}.swc{grid-column:1/-1;font-size:13px;line-height:1.45;color:var(--mute);background:rgba(143,122,168,.08);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;gap:2px}.swc b:not(.pos):not(.neg){color:var(--ink)}.swc .t5 .me{font-weight:600;color:var(--ink)}.pjt{width:100%;font-size:14px}.pjt td,.pjt th{padding:6px 8px;text-align:right}.pjt td:first-child,.pjt th:first-child{text-align:left}.pjt input{width:84px;min-height:40px;text-align:right;padding:6px 8px}.pjt th.pjsel,.pjt td.pjsel{background:rgba(143,122,168,.12);font-weight:600}.fig.pjon{outline:2px solid var(--line);border-radius:10px;padding:4px 8px}.pjc{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;align-items:center}.pjc select{min-height:40px;font-size:14px;width:auto;padding:4px 6px}.pjt .s{display:block;font-size:12px;color:var(--mute)}.pjb .y{display:grid;grid-template-columns:56px minmax(0,1fr) 72px;gap:10px;align-items:center;margin-bottom:6px;font-size:14px}.pjb .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden;display:flex}.pjb .t i{display:block;height:100%}.pjb .y span:last-child{text-align:right;font-variant-numeric:tabular-nums}.swchk{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:rgba(143,122,168,.05)}.swchk summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.swchk h4{margin:16px 0 6px;font-size:15px}.swchk ul{margin:4px 0;padding-left:18px;font-size:14px}.swchk li{margin:3px 0}.swchk table{width:100%;font-size:14px}.swchk td,.swchk th{padding:5px 8px;text-align:right}.swchk td:first-child,.swchk th:first-child{text-align:left}.swchk .warn{color:var(--warn,#a86a12);font-weight:600}.swopt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 12px;font-size:15px}.swopt label{display:flex;align-items:center;gap:8px;min-height:44px}.swopt input[type=checkbox]{width:20px;height:20px;accent-color:var(--dusk)}.swopt select{font-size:16px;min-height:40px;width:auto}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:rgba(168,106,18,.07);border-radius:0 8px 8px 0;font-size:15px;margin:14px 0}
+.cat summary{list-style:none;cursor:pointer;min-height:44px}.cat summary::-webkit-details-marker{display:none}.car{display:inline-block;color:var(--mute);transition:transform .15s}.cat[open] .car{transform:rotate(90deg)}.fl{margin:2px 0 10px 1.2em;padding:6px 12px;background:var(--panel);border-radius:8px;font-size:14px}.fl div{display:grid;grid-template-columns:minmax(0,1fr) auto 4.5em 5em;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}.fl div:last-child{border:0}.fl span:not(:first-child){text-align:right}.hb.tot{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px}
+.ws{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:6px 0 8px}.ws div{display:flex;align-items:center;padding:0 10px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}.wl{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;margin-bottom:18px}.wl i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.wtag{font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;color:#fff;margin-left:4px}
+.upd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.pick{display:flex;gap:8px;align-items:center;margin:0}.pick select{width:auto;max-width:60vw}#pfForm{margin-bottom:22px}textarea{font:14px ui-monospace,monospace;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink);background:#fff}.bad{color:var(--rose)}a{color:var(--rose)}
+.pos{color:var(--ok)}.neg{color:var(--rose)}
+.flag{color:var(--warn);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.hb{grid-template-columns:minmax(0,8em) minmax(0,1fr) auto}.fl div{grid-template-columns:minmax(0,1fr) auto 4.5em}.fl div span:nth-child(4){display:none}}
+.bicg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.bicg .amc table{font-size:14px}.bicg td.rk{color:var(--mute);width:2em;text-align:left}.bicg td.fn{text-align:left;white-space:normal}.bicg .ms{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.bicg tr.mine td{background:rgba(143,122,168,.12)}.you{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--dusk);border-radius:999px;padding:1px 7px;margin-left:4px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<p class="small"><a href="../thai-funds-backtest/">Thai fund backtest</a> · <a href="../thai/">Daily NAV dashboard</a> · <a href="../">US ETFs</a></p>
+<div class="upd"><label class="pick">Portfolio <select id="pfSel"></select></label><button type="button" id="pfEdit" aria-expanded="false" aria-controls="pfForm">Add or update holdings</button><button type="button" class="ghost" id="pfSave">Download backup</button><button type="button" class="ghost" id="pfDel">Delete portfolio</button></div>
+<p class="small mute"><span id="updT"></span></p>
+<form class="panel" id="pfForm" hidden>
+<h3>Add or update holdings</h3>
+<p class="small mute">What you enter is saved in this browser only and is never uploaded. To use another device, download a backup here and load it there.</p>
+<div class="ctrls">
+<div><label for="pfFile">Load a backup file (.json)</label><input id="pfFile" type="file" accept=".json,application/json"></div>
+</div>
+<p class="small mute" style="margin-top:16px">Or paste the rows of your holdings tab from Google Sheets, starting at column A. A plain list also works: fund code, value and profit/loss on each line.</p>
+<div class="ctrls">
+<div><label for="pfName">Portfolio name</label><input id="pfName" maxlength="40" autocomplete="off"></div>
+<div><label for="qR0">RMF limit this year (THB)</label><input id="qR0" type="number" min="0" step="any"></div>
+<div><label for="qR1">RMF bought so far</label><input id="qR1" type="number" min="0" step="any"></div>
+<div><label for="qE0">ThaiESG limit this year (THB)</label><input id="qE0" type="number" min="0" step="any"></div>
+<div><label for="qE1">ThaiESG bought so far</label><input id="qE1" type="number" min="0" step="any"></div>
+</div>
+<div style="margin:12px 0"><label for="pfText">Holdings (leave empty to change only the limits)</label><textarea id="pfText" rows="7" spellcheck="false" placeholder="K-GTECHRMF&#9;120000&#9;8500"></textarea></div>
+<div class="row"><button type="submit">Save portfolio</button><button type="button" class="ghost" id="pfCancel">Cancel</button><span class="small" id="pfMsg" role="status"></span></div>
+</form>
+<div class="seg" role="group" aria-label="Portfolio"><button type="button" id="sR" aria-pressed="true">RMF</button><button type="button" id="sX" aria-pressed="false">Tax saving funds</button></div>
+<h1 id="headline">Rebalancing</h1>
+<p class="mute" id="sub"></p>
+<div class="figs" id="figs"></div>
+</div>
+</section>
+
+<section class="band alt" id="now">
+<div class="wrap">
+<span class="step">Step 1 · Where you are now</span>
+<h2 id="nowH">Current portfolio by fund type</h2>
+<div id="wrapSplit"></div>
+<p class="mute small">Tap a fund type to see the funds inside it: value, share and profit or loss.</p>
+<div id="nowBars"></div>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="wrap">
+<span class="step">Step 2 · Your target plan</span>
+<h2>Target plan vs today</h2>
+<div class="grid2">
+<div class="panel">
+<h3>Your target for each fund type</h3>
+<p class="small mute">Every fund type you hold is listed with its share today. Type a target % next to each one. To add any other fund type, use "Add fund type".</p>
+<div class="prow phead"><span>Fund type</span><span class="num">Today</span><span class="num">Target %</span><span class="num" title="Each fund type's share after the switches in step 3A">Plan A</span><span></span></div>
+<div id="planRows"></div>
+<div class="row"><button type="button" id="pAdd">Add fund type</button><button type="button" class="ghost" id="pCopy">Copy today's mix</button><button type="button" class="ghost" id="pClear">Set all to 0</button></div>
+<p class="sum" id="pSum" style="margin-top:10px"></p>
+<div class="ctrls">
+<div><label for="band">Leave alone if within ± (% of target)</label><input id="band" type="number" min="0" max="50" step="1"></div>
+</div>
+</div>
+<div>
+<div class="cmp" id="cmp"></div>
+<div class="legend"><span><i style="background:var(--dusk)"></i>Today</span><span><i style="background:var(--rose)"></i>Today, above plan</span><span><i style="background:var(--ink)"></i>Plan</span><span><b>Plan A</b> = after the switches in 3A</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="todo">
+<div class="wrap">
+<span class="step">Step 3 · What to do</span>
+<h2 id="todoH">What to do to reach the plan</h2>
+<p class="mute" id="todoSub"></p>
+<div class="ctrls" style="margin-bottom:18px">
+<div><label for="cash">New RMF money this year (THB)</label><input id="cash" type="number" step="5000" min="0"></div>
+<div id="cashEw"><label for="cashE">New ThaiESG money this year (THB)</label><input id="cashE" type="number" step="5000" min="0"></div>
+<div><label for="pend" id="pendL">Pending orders</label><select id="pend"></select></div>
+</div>
+<div class="todo">
+<div><h3 id="swAh">A. Switch inside the same AMC</h3><p class="small mute">Tax-fund switches only work between funds of the same fund house and the same wrapper (RMF, ThaiESG, ThaiESGX, SSF or SSFX), so each move stays inside one AMC. It uses a fund already held where it can, otherwise another fund from that AMC in the fund database.</p><div class="swopt"><label><input type="checkbox" id="swcOn"> Compare each "In" fund with the top 5</label><label>Return period <select id="swcPer"><option value="3M">3 months</option><option value="6M">6 months</option><option value="1Y">1 year</option><option value="3Y">3 years</option><option value="5Y">5 years</option><option value="10Y">10 years</option></select></label><span class="small mute" id="swcHint"></span></div><div id="swA"></div><details class="swchk" id="swChk"><summary>Switch check: cost, payback, risks and timing</summary>
+<p class="small mute">Scenarios under the assumptions below, not advice. Fees and TER aren't in the fund database, so type them in from each AMC's fact sheet.</p>
+<div class="ctrls">
+<div><label for="scFee">Switch fee (% of amount)</label><input id="scFee" type="number" min="0" max="5" step="0.05"></div>
+<div><label for="scTer">TER difference, In minus Out (% a year)</label><input id="scTer" type="number" min="-3" max="3" step="0.05"></div>
+<div><label for="scDays">Days out of the market</label><input id="scDays" type="number" min="0" max="30" step="1"></div>
+<div><label for="scDrift">Only switch if the gap is at least (points)</label><input id="scDrift" type="number" min="0" max="50" step="0.5"></div>
+<div><label for="scMon">Spread over (months)</label><input id="scMon" type="number" min="1" max="24" step="1"></div>
+</div>
+<div id="swChkOut"></div>
+</details></div>
+<div><h3>B. Buy with new money</h3><p class="small mute">Gaps that no same-AMC switch can close. New money can go to any AMC, up to the quota left.</p><div class="scroll"><table class="stack" id="swB"></table></div></div>
+<div><h3>C. Can't fix by switching</h3><p class="small mute">Overweight money whose AMC has no fund in the same wrapper for any underweight part of the plan. Stop adding to these.</p><div class="scroll"><table class="stack" id="swC"></table></div></div>
+</div>
+<p class="note" id="after"></p>
+</div>
+</section>
+
+<section class="band" id="proj">
+<div class="wrap">
+<span class="step">Projection</span>
+<h2 id="pjH">Where the funds could be</h2>
+<p class="mute" style="max-width:70ch">Grow each fund type at the yearly return you assume, add new money each year and see the value at the end. These are your assumptions, not a forecast: real returns go up and down from year to year.</p>
+<div class="ctrls">
+<div><label for="pjHor">Projection period</label><select id="pjHor"><option value="0.25">3 months</option><option value="0.5">6 months</option><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option><option value="c">Custom</option></select></div>
+<div id="pjYw"><label for="pjYears">Custom period (years)</label><input id="pjYears" type="number" min="0.25" max="30" step="0.25"></div>
+<div><label for="pjScn">Scenario</label><select id="pjScn"><option value="bear">Bear</option><option value="base">Base</option><option value="bull">Bull</option><option value="cus">Custom (your returns)</option></select></div>
+<div><label for="pjMix">Mix to project</label><select id="pjMix"><option value="A">Plan A (after the 3A switches)</option><option value="T">Your target</option><option value="N">Today's mix</option></select></div>
+<div><label for="pjNew">New money each year (THB)</label><input id="pjNew" type="number" min="0" step="10000"></div>
+<div><label for="pjReb">Each year</label><select id="pjReb"><option value="1">Rebalance back to the mix</option><option value="0">Let the funds drift</option></select></div>
+<div><label for="pjBase">Set every row's source to</label><select id="pjBase"><option value="avg">Average of all funds</option><option value="med">Median of all funds</option><option value="t5">Average of the top 5 funds</option><option value="t10">Average of the top 10 funds</option></select></div>
+<div><label for="pjPer">Set every row's period to</label><select id="pjPer"><option value="1Y">1 year</option><option value="3Y">3 years</option><option value="5Y">5 years</option><option value="10Y">10 years</option></select></div>
+<div><label for="pjInf">Inflation (% a year)</label><input id="pjInf" type="number" min="0" max="20" step="0.1"></div>
+</div>
+<div class="figs" id="pjFigs" style="margin-top:22px"></div>
+<div class="grid2" style="margin-top:22px">
+<div><h3>Yearly return for each fund type</h3><p class="small mute" id="pjSrc"></p><div class="scroll"><table class="pjt" id="pjTab"></table></div><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="pjReset">Reset returns to the suggested figures</button></div></div>
+<div><h3>Value at the end of each year</h3><div id="pjBars" class="pjb"></div><p class="small mute" id="pjNote"></p></div>
+</div>
+</div>
+</section>
+<section class="band alt" id="funds">
+<div class="wrap">
+<h2>Funds and fund houses</h2>
+<p class="mute small">Every fund in this portfolio. Fund houses come from the fund database (update <span id="dbD"></span>). The switch plan uses both.</p>
+<div class="scroll"><table class="stack" id="fTab"></table></div>
+</div>
+</section>
+
+<section class="band" id="bic">
+<div class="wrap">
+<span class="step">Best in class</span>
+<h2>Top 5 funds in each category</h2>
+<p class="mute" id="bicSub">The best performers in the same categories as the funds held, ranked by the period you pick, from the fund database.</p>
+<div class="ctrls" style="margin-bottom:18px">
+<div><label for="bicCat">Category</label><select id="bicCat"></select></div>
+<div><label for="bicPer">Period</label><select id="bicPer"></select></div>
+<div><label for="bicW">Fund type</label><select id="bicW"></select></div>
+</div>
+<div class="row" style="margin-bottom:14px"><span class="small mute" id="bicSt"></span></div>
+<div id="bicOut" class="bicg"></div>
+</div>
+</section>
+
+<section class="band alt" id="data">
+<div class="wrap">
+<h3>Where the numbers come from</h3>
+<ul class="small" style="padding-left:18px;margin:0;max-width:80ch">
+<li id="srcNote"></li>
+<li id="qNote"></li>
+<li>Fund houses, categories and returns: the monthly fund database in this repository, shared with the Thai fund backtest page.</li>
+<li>Selling RMF, ThaiESG, ThaiESGX, SSF or SSFX for cash before the holding rules are met loses the tax benefit, so this plan only switches inside a wrapper or adds new money.</li>
+</ul>
+</div>
+</section>
+
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const M=n=>(Math.abs(n)>=1e6?(n/1e6).toFixed(2)+"M":Math.round(n/1e3).toLocaleString("en-US")+"k");
+const pc=(n,d=1)=>(n*100).toFixed(d)+"%";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Portfolios live only in this browser: [{id,name,asof,h:[[fund,wrapper,category,value,P/L|null]],pend:[[fund,amount,wrapper,category]],quota}]
+const LS="tf1.";
+const readList=()=>{try{const a=JSON.parse(localStorage.getItem(LS+"list"));return Array.isArray(a)?a:[]}catch(e){return []}};
+const EXAMPLE={id:"example",name:"Example",asof:"made-up figures",h:[["K-GTECHRMF","RMF","",180000,22000],["MM-RMF","RMF","",240000,6000],["K-GDRMF","RMF","",60000,9000],["SCBRM1","RMF","",150000,4000],["SCBRMWORLD(A)","RMF","",90000,7000],["B-INDIAMRMF","RMF","",50000,-3000],["K-ESGSI-ThaiESG","ThaiESG","",70000,2000],["B-SI-THAIESG","ThaiESG","",30000,300]],pend:[],quota:{RMF:[300000,100000],ThaiESG:[100000,40000]}};
+const LIST=readList();
+let curId="";try{curId=localStorage.getItem(LS+"cur")||""}catch(e){}
+const PF=LIST.find(p=>p.id===curId)||LIST[0]||EXAMPLE,PNS=PF.name+(/s$/i.test(PF.name)?"’":"’s"),NS=LS+PF.id+".";
+const store={get(k,d){try{const v=localStorage.getItem(NS+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}}};
+
+let FD;
+try{const r=await fetch("../thai-funds-backtest/funddb.json");if(!r.ok)throw new Error("HTTP "+r.status);FD=await r.json()}
+catch(e){$("headline").textContent="The fund database didn’t load";$("sub").textContent=`Check your connection and reload the page. (${e.message})`;document.querySelectorAll("section~section").forEach(s=>s.hidden=true);$("pfEdit").disabled=true;return}
+const CATS=FD.cats,WMAP={RMF:"RMF",SSF:"SSF",SSFX:"SSFX",TESG:"ThaiESG",TESGX:"ThaiESGX"};
+const DB=FD.funds.filter(f=>WMAP[f[3]]).map(f=>({code:f[0],wrap:WMAP[f[3]],amc:FD.amcs[f[5]],cat:CATS[f[1]]}));
+// ESGXBM70-SW (the LTF switch-in class of BBLAM's BM70 ThaiESGX) is not in the fund database
+const DBC={"ESGXBM70-SW":{code:"ESGXBM70-SW",wrap:"ThaiESGX",amc:"BBLAM",cat:"EQ : Thai (Large)"}};DB.forEach(f=>DBC[f.code]=f);
+const H=PF.h;
+const TAXW=["RMF","ThaiESG","ThaiESGX","SSF","SSFX"],WCOL={SSFX:"#c92a5b",RMF:"#8f7aa8",ThaiESG:"#1d7f55",ThaiESGX:"#2f6f8f",SSF:"#a86a12"};
+const wtag=w=>`<span class="wtag" style="background:${WCOL[w]||"#66566f"}">${esc(w)}</span>`;
+const META={sheet:PF.asof,db:new Date(FD.asof).toLocaleDateString("en-GB",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"})};
+const QUOTA={RMF:[0,0],ThaiESG:[0,0],...PF.quota};
+const PEND=PF.pend||[];
+const qSet=w=>QUOTA[w]&&QUOTA[w][0]>0;
+const qLeft=w=>qSet(w)?Math.max(0,QUOTA[w][0]-QUOTA[w][1]-PEND.filter(p=>p[2]===w).reduce((a,p)=>a+p[1],0)):0;
+const qTxt=w=>qSet(w)?fmt(qLeft(w)):"not set";
+const ALLCATS=CATS.filter(c=>c!=="AVP Category");
+const GROUPS=[["All Thai bond",c=>/^Thai Bond/.test(c)],["All foreign bond & income",c=>/^(Foreign Bond|Income)/.test(c)],["All Thai equity",c=>/^EQ : Thai/.test(c)],["All China equity",c=>/^EQ : (China|Hong Kong|Thematic - China)/.test(c)],["All global sector & thematic equity",c=>/^EQ : (Global |Thematic)/.test(c)],["All asset allocation",c=>/^Asset Allocation/.test(c)],["All gold & commodity",c=>/^Commodity/.test(c)],["All property / REITs",c=>/^Property/.test(c)],["All equity",c=>/^EQ/.test(c)]];
+const GN=GROUPS.map(g=>g[0]);
+
+const st={scope:store.get("scope","R"),band:store.get("band",10),cash:store.get("cash",null),cashE:store.get("cashE",null),pend:store.get("pend","1"),plan:{R:store.get("planR",null),X:store.get("planX",null)}};
+if(st.cash==null)st.cash=qLeft("RMF");if(st.cashE==null)st.cashE=qLeft("ThaiESG");
+const amcOf=n=>DBC[n]?.amc||"Other";
+const catOf=r=>r[2]||DBC[r[0]]?.cat||"Others";
+// final holdings = current holdings + pending orders, when pending orders are counted
+function FH(){const out=H.map(r=>[...r.slice(0,5),0]);if(st.pend!=="1")return out;PEND.forEach(([f,v,w,cat])=>{const r=out.find(x=>x[0]===f&&x[1]===w);if(r){r[3]+=v;r[5]+=v}else out.push([f,w,cat||DBC[f]?.cat||"Others",v,0,v])});return out}
+const rows=s=>{s=s||st.scope;const a=FH();return s==="R"?a.filter(r=>r[1]==="RMF"):a.filter(r=>TAXW.includes(r[1]))};
+const plan=()=>st.plan[st.scope];
+const savePlan=()=>store.set("plan"+st.scope,plan());
+const psum=()=>plan().reduce((a,p)=>a+(+p.pct||0),0);
+function rowOf(cat,p){p=p||plan();let i=p.findIndex(x=>x.type===cat);if(i>=0)return i;for(const [g,t] of GROUPS){if(!t(cat))continue;i=p.findIndex(x=>x.type===g);if(i>=0)return i}return -1}
+const coarse=c=>/^Thai Bond/.test(c)?"All Thai bond":/^EQ : Thai/.test(c)?"All Thai equity":/^EQ : (China|Hong Kong|Thematic - China)/.test(c)?"All China equity":/^EQ : (Global |Thematic)/.test(c)?"All global sector & thematic equity":/^(Foreign Bond|Income)/.test(c)?"All foreign bond & income":c;
+function mixPlan(rs){if(!rs.length)return [];const tot=rs.reduce((a,r)=>a+r[3],0),o={};rs.forEach(r=>{const k=catOf(r);o[k]=(o[k]||0)+r[3]});const p=Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([t,v])=>({type:t,pct:Math.round(v/tot*10000)/100}));p[0].pct=Math.round((p[0].pct+100-p.reduce((a,x)=>a+x.pct,0))*100)/100;return p}
+["R","X"].forEach(s=>{if(!st.plan[s])st.plan[s]=mixPlan(rows(s))});
+if(!rows("R").length){st.scope="X";$("sR").disabled=true}
+const inBand=(c,t,b)=>t===0?c<1:c>=t*(1-b)&&c<=t*(1+b);
+
+const optHTML=(sel,used)=>{const o=t=>`<option${t===sel?" selected":""}${t!==sel&&used.has(t)?" disabled":""}>${esc(t)}</option>`;const tops=[...new Set(ALLCATS.map(c=>c.split(" : ")[0]))];return tops.map(tp=>`<optgroup label="${esc(tp)}">${ALLCATS.filter(c=>c.split(" : ")[0]===tp).map(o).join("")}</optgroup>`).join("")};
+function heldCats(){const rs=rows(),tot=rs.reduce((a,r)=>a+r[3],0)||1,o={};rs.forEach(r=>{const c=catOf(r);o[c]=(o[c]||0)+r[3]});return {o,tot}}
+function buildPlanEditor(){
+  const {o,tot}=heldCats();let p=plan();
+  Object.keys(o).forEach(c=>{if(!p.some(x=>x.type===c))p.push({type:c,pct:0})});
+  p.sort((a,b)=>((o[b.type]||0)-(o[a.type]||0)));savePlan();
+  const used=new Set(p.map(x=>x.type));
+  $("planRows").innerHTML=p.map((x,i)=>{const v=o[x.type]||0,held=v>0;
+    const first=held?`<span class="lab2">${esc(x.type)}</span>`:`<select id="pt${i}" data-i="${i}" data-k="type" aria-label="Fund type ${i+1}">${optHTML(x.type,used)}</select>`;
+    return `<div class="prow">${first}<span class="num tv">${pc(v/tot)}<br><span class="mute">${v>0?M(v):"—"}</span></span><input id="pp${i}" data-i="${i}" data-k="pct" type="number" min="0" step="any" value="${esc(x.pct)}" aria-label="Target % for ${esc(x.type)}"><span class="num pa" id="pa${i}">—</span>${held?"<span></span>":`<button type="button" class="ghost" data-del="${i}" aria-label="Remove ${esc(x.type)}">×</button>`}</div>`}).join("");
+  $("pAdd").disabled=false;
+}
+function sumNote(){const s=psum(),el=$("pSum");el.textContent=`${plan().length} fund types · targets add up to ${+s.toFixed(1)}%`+(Math.abs(s-100)<.01?"":" (scaled to 100)");el.className="sum"+(Math.abs(s-100)<.01?"":" bad")}
+function buildPend(){const sel=$("pend"),tot=PEND.reduce((a,p)=>a+p[1],0);$("pendL").textContent=`Pending orders (${M(tot)}), counted in every step`;sel.innerHTML=PEND.length?`<option value="1">Holdings + pending (${PEND.map(p=>esc(p[0])+" "+M(p[1])).join(", ")})</option><option value="0">Holdings only</option>`:`<option value="0">None pending</option>`;sel.value=PEND.length?st.pend:"0"}
+
+const keyOf=c=>{const i=rowOf(c);return i>=0?"p"+i:"x:"+c};
+const label=k=>k[0]==="p"?plan()[+k.slice(1)].type:k.slice(2);
+const plS=v=>v==null?"—":`<span class="${v>=0?"pos":"neg"}">${v>=0?"+":"−"}${fmt(Math.abs(v))}</span>`;
+
+function render(){
+  const S=st.scope,X=S==="X",rs=rows(),tot=rs.reduce((a,r)=>a+r[3],0),band=(+st.band||0)/100,s=psum()||1;
+  const cur={},tg={};plan().forEach((p,i)=>{cur["p"+i]=0;tg["p"+i]=(+p.pct||0)/s*tot});
+  rs.forEach(r=>{const k=keyOf(catOf(r));cur[k]=(cur[k]||0)+r[3];if(!(k in tg))tg[k]=0});
+  const keys=Object.keys(cur).sort((a,b)=>Math.max(cur[b],tg[b])-Math.max(cur[a],tg[a]));
+  ["R","X"].forEach(k=>$("s"+k).setAttribute("aria-pressed",S===k));
+  const NAME=X?"tax saving funds":"RMF";
+  const off=keys.filter(k=>!inBand(cur[k],tg[k],band));
+  const worst=(off.length?off:keys).slice().sort((a,b)=>Math.abs(cur[b]-tg[b])-Math.abs(cur[a]-tg[a]))[0];
+  $("headline").textContent=off.length?`${off.length} part${off.length>1?"s":""} of ${PNS} ${NAME} ${off.length>1?"are":"is"} off plan; ${label(worst)} is ${pc(cur[worst]/tot)} against ${pc(tg[worst]/tot)}`:`${PNS} ${NAME} ${X?"are":"is"} on plan`;
+  const wv={};TAXW.forEach(w=>wv[w]=FH().filter(r=>r[1]===w).reduce((a,r)=>a+r[3],0));
+  const kn=rs.filter(r=>r[4]!=null),pl=kn.reduce((a,r)=>a+r[4],0),kc=kn.reduce((a,r)=>a+r[3]-(r[5]||0)-r[4],0);
+  const PS=st.pend==="1"&&PEND.length?`Final figures: holdings plus ${M(PEND.reduce((a,p)=>a+(X||p[2]==="RMF"?p[1]:0),0))} of pending orders. `:(PEND.length?"Pending orders not counted. ":"");
+  $("sub").textContent=PS+(X?`${PNS} tax saving funds: ${rs.length} funds, ${fmt(tot)} THB. Money can only be switched within the same wrapper (RMF to RMF, ThaiESG to ThaiESG, and so on) and the same AMC.`:`${PNS} RMF: ${rs.length} funds, ${fmt(tot)} THB. `);
+  $("figs").innerHTML=[[M(tot),X?"Tax saving funds":"RMF value"],[kn.length?(pl>=0?"+":"−")+M(Math.abs(pl)):"—",kn.length?`Profit/loss · ${pc(pl/(kc||1))}${kn.length<rs.length?` (${kn.length} of ${rs.length} funds)`:""}`:"Profit/loss not entered"],[String(off.length),"Parts off plan",off.length>0],[qTxt("RMF"),"RMF quota left (THB)"],...(X?[[qTxt("ThaiESG"),"ThaiESG quota left (THB)"]]:[])].map(([b,t,h])=>`<div class="fig${h?" hot":""}"><b>${b}</b><span>${t}</span></div>`).join("");
+  // step 1
+  const bc={};rs.forEach(r=>{const c=catOf(r);bc[c]=(bc[c]||0)+r[3]});
+  const mx=Math.max(...Object.values(bc));
+  $("nowH").textContent=X?"Current tax saving funds":"Current RMF by fund type";
+  const tw=TAXW.reduce((a,w)=>a+wv[w],0);
+  $("wrapSplit").innerHTML=X?`<h3>Split by wrapper</h3><div class="ws">${TAXW.filter(w=>wv[w]>0).map(w=>`<div style="background:${WCOL[w]};width:${wv[w]/tw*100}%" title="${w}">${wv[w]/tw>.06?w:""}</div>`).join("")}</div><div class="wl">${TAXW.map(w=>{const n=FH().filter(r=>r[1]===w).length;return `<span><i style="background:${WCOL[w]}"></i><b>${w}</b> ${pc(wv[w]/tw)} <span class="mute small">${fmt(wv[w])} THB · ${n} fund${n===1?"":"s"}</span></span>`}).join("")}</div><p class="small mute">Each wrapper is its own pot: money can't move from one to another. Only RMF and ThaiESG take new money now (SSF and SSFX buys stopped earning a deduction after 2024, and ThaiESGX new money was a 2025 window), so SSF, SSFX and ThaiESGX only change by switching inside the same AMC. The plan below is for all of them together.</p><h3 style="margin-top:18px">By fund type</h3>`:"";
+  const open=new Set([...document.querySelectorAll("#nowBars details[open]")].map(d=>d.dataset.c));
+  const ents=Object.entries(bc).sort((a,b)=>b[1]-a[1]);
+  $("nowBars").innerHTML=ents.map(([t,v])=>{const fs=rs.filter(r=>catOf(r)===t).sort((a,b)=>b[3]-a[3]);return `<details class="cat" data-c="${esc(t)}"${open.has(t)?" open":""}><summary class="hb"><span><span class="car">▸</span> ${esc(t)} <span class="mute small">· ${fs.length} fund${fs.length>1?"s":""}</span></span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span>${pc(v/tot)} <span class="mute small">${M(v)}</span></span></summary><div class="fl">${fs.map(r=>`<div><span>${esc(r[0])}${X?wtag(r[1]):""} <span class="mute small">${esc(amcOf(r[0]))}</span>${r[5]?` <span class="flag">incl. ${M(r[5])} pending</span>`:""}</span><span>${fmt(r[3])}</span><span>${pc(r[3]/tot)}</span><span class="small">${plS(r[4])}</span></div>`).join("")}</div></details>`}).join("")+
+  `<div class="hb tot"><span><b>Total</b> <span class="mute small">· ${ents.length} fund types, ${rs.length} funds</span></span><span></span><span><b>100.0%</b> <span class="mute small">${fmt(tot)} THB</span></span></div>`;
+  // step 2
+  sumNote();
+  const m2=Math.max(...keys.map(k=>Math.max(cur[k],tg[k])))||1;
+  self.PJ={keys,cur,tg,tot,paShare:null};
+  $("cmp").innerHTML=keys.filter(k=>cur[k]>=1||tg[k]>=1).map(k=>{const c=cur[k],g=tg[k];return `<div class="r"><div class="lab"><b>${esc(label(k))}</b><span class="mute">${pc(c/tot)} → ${pc(g/tot)}${k[0]==="x"?" · not in plan":""}</span></div><div class="t"><div class="f ${c>g*(1+band)?"over":"now"}" style="width:${c/m2*100}%"></div></div><div class="t"><div class="f tg" style="width:${g/m2*100}%"></div></div></div>`}).join("");
+  $("cashEw").hidden=!X;
+  planSwitch(rs,tot,cur,tg,band,keys);
+  renderFunds();
+}
+
+function showPlanA(keys,share,val){
+  if(self.PJ)PJ.paShare=share||null;
+  plan().forEach((x,i)=>{const el=$("pa"+i);if(!el)return;const k="p"+i;el.innerHTML=`<b>${pc(share(k))}</b><br><span class="mute">${val(k)>0?M(val(k)):"—"}</span>`});
+  const rs=document.querySelectorAll("#cmp .r .lab .mute");keys.forEach((k,i)=>{const el=rs[i];if(el){const a=document.createElement("span");a.className="pa";a.textContent=` · Plan A ${pc(share(k))}`;el.append(a)}});
+}
+function planSwitch(rs,tot,cur,tg,band,keys0){
+  const X=st.scope==="X",c={...cur},keys=[...keys0];let pend=0;
+  
+  const cashR=Math.max(0,+st.cash||0),cashE=X?Math.max(0,+st.cashE||0):0,cash=cashR+cashE;
+  const T0=tot+pend,T=T0+cash,need={},excess={};
+  keys.forEach(k=>{const g0=tg[k]/tot*T0,g1=tg[k]/tot*T;if(inBand(c[k],g0,band))return;if(c[k]>g0)excess[k]=c[k]-g0;else if(g1>c[k])need[k]=g1-c[k]});
+  const pieces=[];
+  Object.entries(excess).forEach(([k,e])=>{const fs=rs.filter(r=>keyOf(catOf(r))===k);const s=fs.reduce((a,r)=>a+r[3],0);fs.forEach(r=>pieces.push({f:r[0],w:r[1],amc:amcOf(r[0]),k,amt:e*r[3]/s}))});
+  const dest=(w,amc,k)=>{const h=rs.filter(r=>r[1]===w&&amcOf(r[0])===amc&&keyOf(catOf(r))===k).sort((a,b)=>b[3]-a[3])[0];if(h)return {f:h[0],cat:catOf(h),held:true};const d=DB.find(f=>f.wrap===w&&f.amc===amc&&keyOf(f.cat)===k);return d?{f:d.code,cat:d.cat,held:false}:null};
+  const sw={},stuck=[];
+  pieces.forEach(p=>p.n=Object.keys(need).filter(k=>dest(p.w,p.amc,k)).length);
+  pieces.sort((a,b)=>(a.n-b.n)||(b.amt-a.amt)).forEach(p=>{
+    let left=p.amt;
+    const opts=Object.keys(need).filter(k=>need[k]>1).map(k=>{const d=dest(p.w,p.amc,k);return d?{k,d}:null}).filter(Boolean).sort((a,b)=>(b.d.held-a.d.held)||need[b.k]-need[a.k]);
+    for(const o of opts){if(left<1)break;const x=Math.min(left,need[o.k]);need[o.k]-=x;left-=x;(sw[p.w+" · "+p.amc]=sw[p.w+" · "+p.amc]||[]).push({from:p.f,fk:p.k,to:o.d,tk:o.k,amt:x})}
+    if(left>=1)stuck.push({...p,amt:left});
+  });
+  // Plan A: each fund type's share once the same-AMC switches are done (before new money)
+  if(self.PJ)PJ.sw=Object.values(sw).flat();const pa={...c};Object.values(sw).flat().forEach(x=>{pa[x.fk]=(pa[x.fk]||0)-x.amt;pa[x.tk]=(pa[x.tk]||0)+x.amt});
+  const pv=k=>(pa[k]||0)<1?0:pa[k];showPlanA(keys,k=>pv(k)/T0,pv);
+  const amcs=Object.keys(sw).sort((a,b)=>sw[b].reduce((s,x)=>s+x.amt,0)-sw[a].reduce((s,x)=>s+x.amt,0));
+  $("swA").innerHTML=amcs.length?amcs.map(a=>{const [w,amc]=a.split(" · ");return `<div class="amc" style="margin-bottom:12px"><h3><span>${X?wtag(w)+" ":""}${esc(amc)}</span><span class="mute">${fmt(sw[a].reduce((s,x)=>s+x.amt,0))} THB</span></h3>${sw[a].map(x=>`<div class="sw"><span><span class="tag sell">Out</span> <b>${esc(x.from)}</b> <span class="mute small">${esc(label(x.fk))}</span> → <span class="tag buy">In</span> <b>${esc(x.to.f)}</b> <span class="mute small">${esc(x.to.cat)}</span>${x.to.held?"":' <span class="flag">new fund</span>'}</span><b>${fmt(x.amt)}</b></div>`).join("")}</div>`}).join(""):`<p class="mute">No same-AMC switch helps right now.</p>`;
+  const bA={};const fits=(w,k)=>DB.some(f=>f.wrap===w&&keyOf(f.cat)===k);
+  let used=0;
+  [["ThaiESG",cashE],["RMF",cashR]].forEach(([w,cc])=>{if(cc<=0)return;const ks=Object.keys(need).filter(k=>need[k]>=1&&fits(w,k));const ns=ks.reduce((a,k)=>a+need[k],0);const u=Math.min(cc,ns);used+=u;ks.forEach(k=>{const amt=ns?need[k]/ns*u:0;need[k]-=amt;const hold=rs.filter(r=>r[1]===w&&keyOf(catOf(r))===k).sort((a,b)=>b[3]-a[3]).slice(0,2).map(r=>r[0]);const opts=hold.length?[]:DB.filter(f=>f.wrap===w&&keyOf(f.cat)===k).slice(0,3).map(f=>f.code);(bA[k]=bA[k]||[]).push({w,amt,hold,opts})})});
+  const left=Object.keys(need).filter(k=>need[k]>=1);
+  const bRows=[...new Set([...Object.keys(bA),...left])].flatMap(k=>{const xs=(bA[k]||[]).filter(x=>x.amt>=1);const sh=need[k]>=1?need[k]:0;return xs.length?xs.map((x,i)=>({k,...x,short:i===xs.length-1?sh:0})):[{k,w:"",amt:0,hold:[],opts:[],short:sh}]});
+  const shT=left.reduce((a,k)=>a+need[k],0);
+  $("swB").innerHTML=bRows.length?`<thead><tr><th>Plan row</th>${X?"<th>Wrapper</th>":""}<th>Buy now</th><th>Still short</th><th>Fund to use</th></tr></thead><tbody>${bRows.map(x=>`<tr><td>${esc(label(x.k))}</td>${X?`<td>${x.w?wtag(x.w):"—"}</td>`:""}<td>${x.amt>=1?fmt(x.amt):"—"}</td><td>${x.short>=1?fmt(x.short):"—"}</td><td>${x.hold.length?x.hold.map(esc).join(", "):x.opts.length?'<span class="flag">new: '+x.opts.map(esc).join(", ")+"…</span>":'<span class="mute">no new money for this row</span>'}</td></tr>`).join("")}</tbody>`:`<tbody><tr><td class="mute">Switches cover every gap. No new money needed for the plan.</td></tr></tbody>`;
+  $("swC").innerHTML=stuck.length?`<thead><tr><th>Fund</th><th>AMC</th><th>Plan row</th><th>Over by</th></tr></thead><tbody>${stuck.map(x=>`<tr><td>${esc(x.f)}${X?wtag(x.w):""}</td><td>${esc(x.amc)}</td><td>${esc(label(x.k))}</td><td>${fmt(x.amt)}</td></tr>`).join("")}</tbody>`:`<tbody><tr><td class="mute">Nothing stuck. Every overweight fund has a same-AMC fund to switch into.</td></tr></tbody>`;
+  const swT=amcs.reduce((s,a)=>s+sw[a].reduce((q,x)=>q+x.amt,0),0),stT=stuck.reduce((s,x)=>s+x.amt,0);
+  $("todoSub").textContent=`Plan measured against ${fmt(T)} THB: ${st.pend==="1"&&PEND.length?"holdings plus pending orders":"holdings"} and the new money below. Quota left this year: RMF ${qTxt("RMF")}${X?`, ThaiESG ${qTxt("ThaiESG")}`:""}.`;
+  $("swAh").textContent=X?"A. Switch inside the same wrapper and AMC":"A. Switch inside the same AMC";
+  $("todoH").textContent=`Switch ${M(swT)} within ${X?"wrappers and ":""}AMCs and buy ${M(used)} with new money`;
+  const over=(qSet("RMF")&&cashR>qLeft("RMF")?` RMF new money is above the ${fmt(qLeft("RMF"))} THB quota left.`:"")+(X&&qSet("ThaiESG")&&cashE>qLeft("ThaiESG")?` ThaiESG new money is above the ${fmt(qLeft("ThaiESG"))} THB quota left.`:"");
+  $("after").textContent=`After A and B: ${stT>=1?M(stT)+" stays overweight because no fund of the same wrapper and AMC is in an underweight part of the plan":"nothing is stuck"}${shT>=1?`, and ${M(shT)} of underweight parts is still unfunded (more new money next year)`:""}.${over}`;
+}
+
+function renderFunds(){
+  const rm=FH().sort((a,b)=>TAXW.indexOf(a[1])-TAXW.indexOf(b[1])||b[3]-a[3]),rt=rm.reduce((a,r)=>a+r[3],0);
+  $("fTab").innerHTML=`<thead><tr><th>Fund</th><th>Wrapper</th><th>AMC</th><th>Fund type</th><th>Value (THB)</th><th>% of tax funds</th><th>Profit/loss (THB)</th></tr></thead><tbody>${rm.map(r=>`<tr><td>${esc(r[0])}${r[5]?` <span class="flag">incl. ${fmt(r[5])} pending</span>`:""}${DBC[r[0]]?"":' <span class="flag">not in database</span>'}</td><td>${wtag(r[1])}</td><td>${esc(amcOf(r[0]))}</td><td>${esc(catOf(r))}</td><td>${fmt(r[3])}</td><td>${pc(r[3]/rt)}</td><td>${plS(r[4])} <span class="mute small">${r[4]==null?"":pc(r[4]/((r[3]-r[5]-r[4])||1))}</span></td></tr>`).join("")}</tbody>`;
+}
+
+function setScope(s){st.scope=s;store.set("scope",s);buildPlanEditor();render()}
+$("sR").addEventListener("click",()=>setScope("R"));$("sX").addEventListener("click",()=>setScope("X"));
+$("planRows").addEventListener("input",e=>{const el=e.target,i=+el.dataset.i;if(isNaN(i))return;plan()[i][el.dataset.k]=el.value;savePlan();if(el.dataset.k==="type")buildPlanEditor();render()});
+$("planRows").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;plan().splice(+b.dataset.del,1);savePlan();buildPlanEditor();render()});
+$("pAdd").addEventListener("click",()=>{const used=new Set(plan().map(p=>p.type));const t=ALLCATS.find(x=>!used.has(x));if(t){plan().push({type:t,pct:0});savePlan();buildPlanEditor();render()}});
+$("pCopy").addEventListener("click",()=>{st.plan[st.scope]=mixPlan(rows());savePlan();buildPlanEditor();render()});
+$("pClear").addEventListener("click",()=>{plan().forEach(x=>x.pct=0);savePlan();buildPlanEditor();render()});
+buildPend();
+["band","cash","cashE","pend"].forEach(id=>{const el=$(id);el.value=st[id];el.addEventListener("input",()=>{st[id]=el.value;store.set(id,el.value);render()})});
+
+// ---- portfolios saved in this browser ----
+const num=v=>{const n=parseFloat(String(v??"").replace(/[^0-9.\-]/g,""));return isNaN(n)?0:n};
+function showUpd(){
+  $("updT").textContent=`${PF===EXAMPLE?"This is a made-up example. Add your own holdings to replace it.":`Holdings: ${META.sheet}. Saved in this browser only.`} Fund database: ${META.db}.`;
+  $("srcNote").textContent=PF===EXAMPLE?"Holdings: made-up example.":`Holdings: entered by you, ${META.sheet}. They are saved in this browser only.`;
+  $("qNote").textContent=`Pending orders: ${PEND.length?PEND.map(p=>`${p[0]} ${fmt(p[1])}`).join(", "):"none"}. Limits: RMF ${qSet("RMF")?`${fmt(QUOTA.RMF[1])} of ${fmt(QUOTA.RMF[0])} used`:"not filled in"}, ThaiESG ${qSet("ThaiESG")?`${fmt(QUOTA.ThaiESG[1])} of ${fmt(QUOTA.ThaiESG[0])} used`:"not filled in"}.`;
+  $("dbD").textContent=META.db}
+const wrapOf=a=>/esgx/i.test(a)?"ThaiESGX":/esg/i.test(a)?"ThaiESG":/ssfx/i.test(a)?"SSFX":/ssf/i.test(a)?"SSF":/rmf/i.test(a)?"RMF":"";
+const cleanCode=f=>{f=String(f).trim();const s=f.replace(/ \([^)]*\)$/,"");return DBC[f]?f:DBC[s]?s:f};
+const okCat=c=>CATS.includes(c)?c:"";
+// Reads three layouts: a sheet with wrapper header rows (A wrapper, B fund, C category, F value, G P/L),
+// an all-assets sheet (A fund, B wrapper, G value; non-tax rows skipped), or a plain "fund, value, P/L" list.
+const AMT="(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?",PLAIN=new RegExp(`^(.+?)[\\s,;:]+(${AMT})(?:[\\s,;]+([+-]?${AMT}))?$`);
+function parseText(text){
+  const h=[],pend=[],quota={},skipped=[];let w="",mode="h";
+  text.replace(/\r/g,"").split("\n").forEach(line=>{
+    if(!line.trim())return;
+    const m=line.includes("\t")?null:line.trim().match(PLAIN);
+    const c=(m?[m[1],m[2],m[3]||""]:line.split("\t")).map(x=>x.trim().replace(/^"|"$/g,"")),a=c[0]||"",b=c[1]||"";
+    if(/^pending orders/i.test(a)){mode="p";return}if(/^tax quota/i.test(a)){mode="q";return}
+    if(mode==="q"){if((a==="RMF"||a==="ThaiESG")&&num(b)>0)quota[a]=[num(b),num(c[2])];return}
+    if(mode==="p"){const pw=wrapOf(a),amt=num(c[3]);if(pw&&b&&amt>0&&!/done|settled|cancel/i.test(c[5]||""))pend.push([cleanCode(b),amt,pw,okCat(c[2]||"")]);return}
+    if(/^overall/i.test(a)){w="";return}
+    if(a&&!b&&!c.slice(2).some(x=>num(x))){w=wrapOf(a);return}
+    if(/^(RMF|SSFX?|ThaiESGX?|None|PVD)$/i.test(b)&&c.length>=7){
+      const f=cleanCode(a),pw=DBC[f]?.wrap||wrapOf(b);if(!pw||/^Dad/i.test(c[2]||""))return;if(num(c[6])>0)h.push([f,pw,"",num(c[6]),null]);return}
+    if(b&&w&&num(c[5])>0){h.push([cleanCode(b),w,okCat(c[2]||""),num(c[5]),c[6]?num(c[6]):null]);return}
+    const f=cleanCode(a);
+    if(DBC[f]&&num(b)>0){h.push([f,DBC[f].wrap,"",num(b),c[2]?num(c[2]):null]);return}
+    if(a&&num(b)>0)skipped.push(a)});
+  return {h,pend,quota,skipped}}
+const nn=v=>typeof v==="number"&&isFinite(v);
+function cleanPf(p){ // validate a portfolio read from a backup file
+  if(!p||typeof p.name!=="string"||!Array.isArray(p.h))throw new Error("this isn’t a backup from this page");
+  const h=p.h.filter(r=>Array.isArray(r)&&typeof r[0]==="string"&&TAXW.includes(r[1])&&nn(r[3])&&r[3]>0).map(r=>[cleanCode(r[0]),r[1],okCat(r[2]),r[3],nn(r[4])?r[4]:null]);
+  if(!h.length)throw new Error("no tax funds in “"+p.name+"”");
+  const quota={};["RMF","ThaiESG"].forEach(k=>{const q=p.quota?.[k];if(Array.isArray(q)&&nn(q[0])&&nn(q[1]))quota[k]=[q[0],q[1]]});
+  const pend=(Array.isArray(p.pend)?p.pend:[]).filter(r=>Array.isArray(r)&&typeof r[0]==="string"&&nn(r[1])&&r[1]>0&&TAXW.includes(r[2])).map(r=>[cleanCode(r[0]),r[1],r[2],okCat(r[3])]);
+  return {name:p.name.trim().slice(0,40)||"Portfolio",asof:String(p.asof||"").slice(0,80),h,pend,quota}}
+function saveAll(items){ // same name updates that portfolio and keeps its plan
+  const l=readList();let id="";
+  items.forEach(p=>{const o=l.find(x=>x.name===p.name);if(o){Object.assign(o,p);id=id||o.id}else{const n={id:"p"+Date.now().toString(36)+l.length,...p};l.push(n);id=id||n.id}});
+  localStorage.setItem(LS+"list",JSON.stringify(l));localStorage.setItem(LS+"cur",id);location.reload()}
+const msg=(m,bad)=>{$("pfMsg").textContent=m;$("pfMsg").className="small"+(bad?" bad":"")};
+function openForm(){$("pfForm").hidden=false;$("pfEdit").setAttribute("aria-expanded","true");msg("");
+  const ex=PF===EXAMPLE;$("pfName").value=ex?"My funds":PF.name;[["qR","RMF"],["qE","ThaiESG"]].forEach(([i,w])=>[0,1].forEach(n=>$(i+n).value=!ex&&QUOTA[w][n]?QUOTA[w][n]:""))}
+const closeForm=()=>{$("pfForm").hidden=true;$("pfEdit").setAttribute("aria-expanded","false")};
+$("pfSel").innerHTML=(LIST.length?LIST:[EXAMPLE]).map(p=>`<option value="${esc(p.id)}"${p.id===PF.id?" selected":""}>${esc(p.name)}</option>`).join("");
+$("pfSel").addEventListener("change",e=>{localStorage.setItem(LS+"cur",e.target.value);location.reload()});
+$("pfEdit").addEventListener("click",()=>$("pfForm").hidden?openForm():closeForm());
+$("pfCancel").addEventListener("click",closeForm);
+$("pfSave").disabled=$("pfDel").disabled=!LIST.length;
+$("pfFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());saveAll((Array.isArray(d?.portfolios)?d.portfolios:[d]).map(cleanPf))}catch(x){msg("Couldn’t load that file: "+x.message+".",true);e.target.value=""}});
+$("pfForm").addEventListener("submit",e=>{e.preventDefault();
+  const name=$("pfName").value.trim();if(!name){msg("Give the portfolio a name.",true);return}
+  const old=readList().find(p=>p.name===name),text=$("pfText").value,r=parseText(text);
+  if(text.trim()?!r.h.length:!old){msg("No tax funds found. Paste rows from column A of your sheet, or one “fund code, value” per line.",true);return}
+  if(r.skipped.length){msg(`Not in the fund database: ${r.skipped.slice(0,5).join(", ")}. Fix or remove ${r.skipped.length>1?"those lines":"that line"} and save again.`,true);return}
+  const quota={};[["qR","RMF"],["qE","ThaiESG"]].forEach(([i,w])=>quota[w]=r.quota[w]||[num($(i+"0").value),num($(i+"1").value)]);
+  const today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  try{saveAll([text.trim()?{name,asof:today,h:r.h,pend:r.pend,quota}:{...old,quota}])}catch(x){msg("Couldn’t save in this browser: "+x.message+".",true)}});
+$("pfSave").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"tax-funds",portfolios:readList().map(({id,...p})=>p)},null,1)],{type:"application/json"}));a.download="tax-funds-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)});
+$("pfDel").addEventListener("click",()=>{const b=$("pfDel");if(!b.dataset.sure){b.dataset.sure="1";b.textContent=`Click again to delete ${PF.name}`;setTimeout(()=>{delete b.dataset.sure;b.textContent="Delete portfolio"},4000);return}
+  localStorage.setItem(LS+"list",JSON.stringify(readList().filter(p=>p.id!==PF.id)));Object.keys(localStorage).filter(k=>k.startsWith(NS)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(LS+"cur");location.reload()});
+const code=n=>n;
+// best in class: top 5 funds per category from the fund database returns
+const TAXT=["RMF","SSF","SSFX","TESG","TESGX"],TLAB={TESG:"ThaiESG",TESGX:"ThaiESGX"};
+const tlab=t=>TLAB[t]||t;
+const BIC={per:[...FD.trailing,...FD.years.map(String)],rows:FD.funds.map(f=>[CATS[f[1]],f[3],FD.amcs[f[5]],f[0],f[6]||"",...f[7],...f[8]])};
+const bic={cat:store.get("bicCat","held"),per:store.get("bicPer","1Y"),w:store.get("bicW","")};
+const perLab=p=>/^\d{4}$/.test(p)?`Calendar year ${p}`:{"1M":"1 month","3M":"3 months","6M":"6 months","1Y":"1 year","3Y":"3 years","5Y":"5 years","10Y":"10 years"}[p]||p;
+function bicHeld(){const o={};rows().forEach(r=>{const c=catOf(r);(o[c]=o[c]||{v:0,codes:new Set()}).v+=r[3];o[c].codes.add(code(r[0]))});return o}
+function addSwCmp(){
+  // under each switch: how the fund you switch into ranks against the top 5 of its category and fund type (period = Best in class picker)
+  document.querySelectorAll(".swc").forEach(e=>e.remove());
+  const on=$("swcOn").checked,per=$("swcPer").value,has=BIC&&BIC.rows&&BIC.rows.length;$("swcPer").disabled=!on;
+  $("swcHint").textContent=on&&!has?"No returns in the fund database.":"";
+  if(!on||!has)return;
+  const pi=5+BIC.per.indexOf(per);if(pi<5)return;
+  const f2=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(2)+"%",cd=t=>typeof code==="function"?code(t):t,cl=n=>n>=0?"pos":"neg";
+  document.querySelectorAll(".sw").forEach(el=>{const b=el.querySelector(".tag.buy+b");if(!b)return;const f=cd(b.textContent.trim());
+    const me=BIC.rows.find(r=>r[3]===f);const d=document.createElement("div");d.className="swc";
+    if(!me){d.textContent=`${f}: no return data in the fund database.`;el.append(d);return}
+    const pool=BIC.rows.filter(r=>r[0]===me[0]&&r[1]===me[1]),ranked=pool.filter(r=>r[pi]!=null).sort((a,b)=>b[pi]-a[pi]),i=ranked.indexOf(me),top=ranked.slice(0,5);
+    const head=me[pi]==null?`<b>${esc(f)}</b> has no ${esc(perLab(per).toLowerCase())} figure`:`<b>${esc(f)}</b> ${esc(per)} <b class="${cl(me[pi])}">${f2(me[pi])}</b> · #${i+1} of ${ranked.length} ${esc(tlab(me[1]))} funds in ${esc(me[0])}${i>=0&&i<5?' <span class="you">top 5</span>':""}`;
+    d.innerHTML=`<span>${head}</span><span class="t5">Top 5: ${top.map((r,j)=>`<span${r===me?' class="me"':""}>${j+1}. ${esc(r[3])} <span class="${cl(r[pi])}">${f2(r[pi])}</span></span>`).join(" · ")||"no data"}</span>`;
+    el.append(d)});
+}
+{const o=$("swcOn"),p=$("swcPer");o.checked=store.get("swcOn",false)===true;p.value=store.get("swcPer","1Y");if(!p.value)p.value="1Y";
+  o.addEventListener("change",()=>{store.set("swcOn",o.checked);addSwCmp()});p.addEventListener("change",()=>{store.set("swcPer",p.value);addSwCmp()})}
+function renderBIC(){
+  addSwCmp();
+  const has=BIC&&BIC.rows&&BIC.rows.length;
+  const hc=bicHeld(),held=Object.entries(hc).sort((a,b)=>b[1].v-a[1].v).map(x=>x[0]);
+  const types=has?[...new Set(BIC.rows.map(r=>r[1]))].filter(Boolean).sort((a,b)=>(TAXT.indexOf(a)+1||99)-(TAXT.indexOf(b)+1||99)||a.localeCompare(b)):TAXT.concat("General");
+  const defW=st.scope==="R"?"RMF":st.scope==="X"?"tax":"all";
+  const wv=bic.w||defW;
+  $("bicW").innerHTML=`<option value="all">All fund types</option><option value="tax">Tax saving (RMF, SSF, SSFX, ThaiESG, ThaiESGX)</option>${types.map(t=>`<option value="${esc(t)}">${esc(tlab(t))} only</option>`).join("")}`;
+  $("bicW").value=wv;if($("bicW").value!==wv)$("bicW").value=defW;
+  const pers=has?BIC.per:["1M","3M","6M","1Y","3Y","5Y","10Y"];
+  $("bicPer").innerHTML=`<optgroup label="Trailing">${pers.filter(p=>!/^\d{4}$/.test(p)).map(p=>`<option value="${p}">${perLab(p)}</option>`).join("")}</optgroup><optgroup label="Calendar year">${pers.filter(p=>/^\d{4}$/.test(p)).reverse().map(p=>`<option value="${p}">${p}</option>`).join("")}</optgroup>`;
+  $("bicPer").value=bic.per;if($("bicPer").value!==bic.per){bic.per="1Y";$("bicPer").value="1Y"}
+  const allc=has?[...new Set(BIC.rows.map(r=>r[0]))].filter(c=>c&&c!=="AVP Category").sort():ALLCATS;
+  $("bicCat").innerHTML=`<option value="held">All categories held (${held.length})</option><optgroup label="Categories held">${held.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</optgroup><optgroup label="All categories">${allc.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`;
+  $("bicCat").value=bic.cat;if($("bicCat").value!==bic.cat){bic.cat="held";$("bicCat").value="held"}
+  $("bicSt").textContent=`${BIC.rows.length.toLocaleString("en-US")} funds · database update ${META.db}. The database has no YTD column, so the shortest periods are 1, 3 and 6 months.`;
+  const pi=5+BIC.per.indexOf(bic.per),wf=$("bicW").value;
+  const okT=t=>wf==="all"||(wf==="tax"?TAXT.includes(t):t===wf);
+  const cats=bic.cat==="held"?held:[bic.cat];
+  const f2=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(2)+"%";
+  $("bicOut").innerHTML=cats.map(c=>{
+    const mine=hc[c]?.codes||new Set();
+    const pool=BIC.rows.filter(r=>r[0]===c&&okT(r[1]));
+    const ranked=pool.filter(r=>r[pi]!=null).sort((a,b)=>b[pi]-a[pi]);
+    const top=ranked.slice(0,5);
+    const yours=[...mine].map(m=>{const i=ranked.findIndex(r=>r[3]===m);return i>=5?`${esc(m)} is #${i+1} (${f2(ranked[i][pi])})`:i<0&&pool.some(r=>r[3]===m)?`${esc(m)} has no ${esc(perLab(bic.per).toLowerCase())} figure`:""}).filter(Boolean);
+    const body=top.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Fund</th><th>AMC</th><th>Type</th><th>${esc(bic.per)} return</th></tr></thead><tbody>${top.map((r,i)=>`<tr${mine.has(r[3])?' class="mine"':""}><td class="rk">${i+1}</td><td class="fn">${esc(r[3])}${mine.has(r[3])?'<span class="you">held</span>':""}${r[4]&&r[4]!=="-"?`<span class="ms">${esc(r[4])}</span>`:""}</td><td>${esc(r[2])}</td><td>${esc(tlab(r[1]))}</td><td class="${r[pi]>=0?"pos":"neg"}">${f2(r[pi])}</td></tr>`).join("")}</tbody></table></div>`:`<p class="small mute">No ${wf==="all"?"":esc(wf==="tax"?"tax saving ":tlab(wf)+" ")}funds in this category have a ${esc(perLab(bic.per).toLowerCase())} figure.</p>`;
+    return `<div class="amc"><h3><span>${esc(c)}</span><span class="small mute" style="font-weight:400">${ranked.length} of ${pool.length} funds have data</span></h3>${body}${yours.length?`<p class="small mute" style="margin:8px 0 0">Held: ${yours.join(" · ")}</p>`:""}</div>`}).join("")||`<p class="mute">No categories to show.</p>`;
+}
+$("bicCat").addEventListener("change",e=>{bic.cat=e.target.value;store.set("bicCat",bic.cat);renderBIC()});
+$("bicPer").addEventListener("change",e=>{bic.per=e.target.value;store.set("bicPer",bic.per);renderBIC()});
+$("bicW").addEventListener("change",e=>{bic.w=e.target.value;store.set("bicW",bic.w);renderBIC()});
+buildPlanEditor();render();
+{const r0=render;render=function(){r0();try{renderBIC()}catch(e){}try{renderProj()}catch(e){console.error(e)}try{renderSwChk()}catch(e){console.error(e)}}}
+// ---- Projection: grow each fund type at an assumed yearly return ----
+const PJD=c=>/Money Market/i.test(c)?1.5:/Short/i.test(c)?2:/Bond|Income|Fixed/i.test(c)?2.5:/Gold|Commodit/i.test(c)?5:/Asset Allocation|Mixed|Balanced/i.test(c)?5:/EQ|Equity|Stock|Market|Health|Tech/i.test(c)?7:4;
+const PJB=[["avg","Average"],["med","Median"],["t5","Top 5 avg"],["t10","Top 10 avg"],["own","Your own"]],PJP=["1Y","3Y","5Y","10Y"];
+function pjSuggest(c,b,p0){
+  if(BIC&&BIC.rows&&BIC.rows.length){for(const p of [p0,"5Y","3Y","1Y"].filter((x,i,a)=>x&&a.indexOf(x)===i)){const pi=5+BIC.per.indexOf(p);if(pi<5)continue;const v=BIC.rows.filter(r=>r[0]===c&&r[pi]!=null).map(r=>r[pi]).sort((a,b)=>b-a);if(v.length<3)continue;
+    const n=b==="t5"?Math.min(5,v.length):b==="t10"?Math.min(10,v.length):v.length,av=a=>a.reduce((s,x)=>s+x,0)/a.length;
+    const x=b==="med"?v[Math.floor(v.length/2)]:av(v.slice(0,n));
+    return {r:+x.toFixed(1),src:(b==="med"?`median ${p} return of ${v.length} funds`:b==="avg"?`average ${p} return of ${v.length} funds`:`average ${p} return of the top ${n} of ${v.length}`)+(p!==p0?` (no ${p0} data)`:"")}}}
+  return {r:PJD(c),src:"rule of thumb"}}
+const pj={hor:store.get("pjHor","5"),scn:store.get("pjScn","base"),years:store.get("pjYears",5),mix:store.get("pjMix","A"),add:store.get("pjNew",0),reb:store.get("pjReb","1"),inf:store.get("pjInf",0),ret:store.get("pjRet",{}),base:store.get("pjBase","avg"),per:store.get("pjPer","5Y"),rowB:store.get("pjRowB",{}),rowP:store.get("pjRowP",{})};
+const PJC=["#8f7aa8","#c92a5b","#1d7f55","#2c6e9b","#a86a12","#5b4a6e","#3f8f8a","#b5577a","#6d8f3f","#7a6a9c","#9c5b3f","#4d6a8f"];
+function pjScen(c,h){
+  // Bear / Base / Bull yearly return for a fund type: 10th percentile, median and 90th percentile of every
+  // calendar-year return (2014-2025) of the funds in that category; the spread narrows by sqrt(years) for longer periods
+  const hh=Math.max(1,h);
+  if(BIC&&BIC.rows&&BIC.rows.length){const yi=BIC.per.map((p,i)=>/^\d{4}$/.test(p)?5+i:-1).filter(i=>i>=0);const v=[];BIC.rows.forEach(r=>{if(r[0]===c)yi.forEach(i=>{if(r[i]!=null)v.push(r[i])})});
+    if(v.length>=8){v.sort((a,b)=>a-b);const q=p=>v[Math.round(p*(v.length-1))],m=q(.5),s=Math.sqrt(hh);return {bear:m+(q(.1)-m)/s,base:m,bull:m+(q(.9)-m)/s,n:v.length}}}
+  const b=PJD(c),sd=/Money Market/i.test(c)?.5:/Short/i.test(c)?1:/Bond|Income|Fixed/i.test(c)?3:/Gold|Commodit/i.test(c)?15:/Asset Allocation|Mixed|Balanced/i.test(c)?10:18,k=1.28*sd/Math.sqrt(hh);
+  return {bear:b-k,base:b,bull:b+k,n:0}}
+const SCN={bear:"Bear",base:"Base",bull:"Bull",cus:"Custom"},SCC={bear:"var(--rose)",base:"#a86a12",bull:"var(--ok)",cus:"var(--dusk)"};
+function renderProj(){
+  const P=self.PJ;if(!P||!P.keys)return;
+  const hor=pj.hor==="c"?Math.min(30,Math.max(.25,+pj.years||1)):(+pj.hor||5);$("pjYw").hidden=pj.hor!=="c";
+  const scn=SCN[pj.scn]?pj.scn:"base",cus=scn==="cus";["pjBase","pjPer"].forEach(id=>{$(id).parentElement.hidden=!cus});
+  const add=Math.max(0,+pj.add||0),inf=(+pj.inf||0)/100;
+  const hl=t=>t<1?`${Math.round(t*12)} months`:`${+t.toFixed(2)} year${t===1?"":"s"}`;
+  let mix=pj.mix;const noA=mix==="A"&&!P.paShare;if(noA)mix="T";
+  const ks=P.keys.filter(k=>(P.cur[k]||0)>=1||(P.tg[k]||0)>=1);
+  const sum=ks.reduce((a,k)=>a+(P.cur[k]||0),0)||1;
+  const w={};ks.forEach(k=>w[k]=mix==="N"?(P.cur[k]||0)/sum:mix==="T"?(P.tg[k]||0)/P.tot:Math.max(0,P.paShare(k)));
+  const ws=ks.reduce((a,k)=>a+w[k],0)||1;ks.forEach(k=>w[k]/=ws);
+  const start=sum,S={},r={},src={},rb={},rp={};ks.forEach(k=>{const c=label(k),own=pj.ret[c]!=null&&pj.ret[c]!=="";S[k]=pjScen(c,hor);rb[k]=pj.rowB[c]||(own?"own":pj.base||"avg");rp[k]=pj.rowP[c]||pj.per||"5Y";const s=pjSuggest(c,rb[k]==="own"?"avg":rb[k],rp[k]);src[k]=s;r[k]=rb[k]==="own"&&own?+pj.ret[c]:s.r});
+  const rOf=s=>k=>s==="cus"?r[k]:S[k][s];
+  const sim=rf=>{let v={};ks.forEach(k=>v[k]=start*w[k]);const out=[{y:0,v:{...v},t:start}];let put=0,t=0;
+    while(t<hor-1e-9){const d=Math.min(1,hor-t);t+=d;ks.forEach(k=>v[k]=v[k]*Math.pow(1+rf(k)/100,d)+add*d*w[k]);put+=add*d;const tt=ks.reduce((a,k)=>a+v[k],0);if(pj.reb==="1")ks.forEach(k=>v[k]=tt*w[k]);out.push({y:t,v:{...v},t:tt})}
+    return {yrs:out,put,end:out[out.length-1].t}};
+  const RS={};Object.keys(SCN).forEach(s=>RS[s]=sim(rOf(s)));
+  const {yrs,put,end}=RS[scn],gain=end-start-put,cagr=Math.pow(end/start,1/hor)-1,real=end/Math.pow(1+inf,hor);
+  const ml={A:"Plan A",T:"your target",N:"today's mix"}[mix];
+  $("pjH").textContent=`In ${hl(hor)}: about ${M(end)} THB with ${ml}, ${SCN[scn]} case`;
+  const f1=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(1)+"%";
+  $("pjFigs").innerHTML=Object.keys(SCN).map(s=>`<div class="fig${s===scn?" pjon":""}"><b style="color:${SCC[s]}">${M(RS[s].end)}</b><span>${SCN[s]} case after ${esc(hl(hor))} (${f1((RS[s].end-start-RS[s].put)/start*100)})</span></div>`).join("")+
+    [[M(start),"Start value (THB)"],[(gain>=0?"+":"−")+M(Math.abs(gain)),`Growth from returns, ${SCN[scn]}`],[M(put),"New money added"],[pc(cagr),"Value growth a year, incl. new money"],[M(real),inf>0?`In today's money (${(inf*100).toFixed(1)}% inflation)`:"In today's money (set inflation)"]].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${esc(t)}</span></div>`).join("");
+  const keep=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.pjc:null;
+  const on=s=>s===scn?' class="pjsel"':"";
+  $("pjTab").innerHTML=`<thead><tr><th>Fund type</th><th>Today</th><th>${esc(ml[0].toUpperCase()+ml.slice(1))}</th><th${on("bear")}>Bear</th><th${on("base")}>Base</th><th${on("bull")}>Bull</th><th${on("cus")}>Custom: source · period · %${cus?"":'<span class="s">change any of these to use Custom</span>'}</th><th>End value (${SCN[scn]})</th></tr></thead><tbody>${ks.map((k,i)=>{const c=label(k);return `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${PJC[i%PJC.length]};margin-right:6px"></i>${esc(c)}</td><td>${pc((P.cur[k]||0)/sum)}</td><td>${pc(w[k])}</td><td${on("bear")}>${f1(S[k].bear)}</td><td${on("base")}>${f1(S[k].base)}</td><td${on("bull")}>${f1(S[k].bull)}</td><td${on("cus")}><div class="pjc"><select data-pjb="${esc(c)}" aria-label="Return source for ${esc(c)}">${PJB.map(([v,t])=>`<option value="${v}"${rb[k]===v?" selected":""}>${t}</option>`).join("")}</select><select data-pjp="${esc(c)}" aria-label="Return period for ${esc(c)}"${rb[k]==="own"?" disabled":""}>${PJP.map(p=>`<option${rp[k]===p?" selected":""}>${p}</option>`).join("")}</select><input type="number" step="0.1" data-pjc="${esc(c)}" aria-label="Yearly return for ${esc(c)}" value="${esc(String(r[k]))}"></div><span class="s">${rb[k]==="own"?"your figure":esc(src[k].src)}</span></td><td>${M(yrs[yrs.length-1].v[k])}</td></tr>`}).join("")}</tbody>`;
+  if(keep){const el=[...document.querySelectorAll("#pjTab input")].find(e=>e.dataset.pjc===keep);if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(e){}}}
+  const hasB=BIC&&BIC.rows&&BIC.rows.length;
+  $("pjSrc").textContent=`Returns are % a year. ${hasB?"Bear, Base and Bull are the 10th percentile, median and 90th percentile of all calendar-year returns (2014–2025) of the funds in each category, from the fund database.":"Bear, Base and Bull use rules of thumb until fund returns are loaded in the Best in class section."} Over periods longer than a year the Bear–Bull spread narrows by the square root of the years, since good and bad years partly cancel out. Custom uses the source, period or % you pick on each row.`;
+  const mx=Math.max(...yrs.map(x=>x.t))||1;
+  $("pjBars").innerHTML=yrs.map(x=>`<div class="y"><span>${x.y?esc(hl(x.y)):"Today"}</span><div class="t" style="width:${x.t/mx*100}%">${ks.map((k,i)=>`<i style="width:${x.v[k]/x.t*100}%;background:${PJC[i%PJC.length]}" title="${esc(label(k))}"></i>`).join("")}</div><span>${M(x.t)}</span></div>`).join("");
+  $("pjNote").textContent=`${SCN[scn]} case. ${pj.reb==="1"?"Rebalanced back to the mix at the end of each year.":"No rebalancing: faster-growing fund types take a bigger share over time."}${add?` New money of ${fmt(add)} THB a year is split by the mix.`:""}${noA?" Plan A isn't available on this tab, so the target is used.":""} Start value is today's holdings${mix==="N"?"":", rearranged into "+ml}.`;
+  try{renderSwChk()}catch(e){}
+}
+{const toCus=()=>{if(pj.scn!=="cus"){pj.scn="cus";$("pjScn").value="cus";store.set("pjScn","cus")}};const bind=(id,k)=>{const el=$(id);el.value=pj[k];el.addEventListener("input",()=>{pj[k]=el.value;store.set(id,el.value);renderProj()})};bind("pjHor","hor");bind("pjScn","scn");bind("pjYears","years");bind("pjMix","mix");bind("pjNew","add");bind("pjReb","reb");bind("pjInf","inf");bind("pjBase","base");bind("pjPer","per");
+  $("pjBase").addEventListener("input",()=>{pj.rowB={};pj.ret={};store.set("pjRowB",{});store.set("pjRet",{});renderProj()});
+  $("pjPer").addEventListener("input",()=>{pj.rowP={};store.set("pjRowP",{});renderProj()});
+  $("pjTab").addEventListener("change",e=>{const t=e.target,b=t.dataset.pjb,p=t.dataset.pjp;if(b!=null){toCus();pj.rowB[b]=t.value;if(t.value!=="own")delete pj.ret[b];store.set("pjRowB",pj.rowB);store.set("pjRet",pj.ret);renderProj()}else if(p!=null){toCus();pj.rowP[p]=t.value;store.set("pjRowP",pj.rowP);renderProj()}});
+  $("pjTab").addEventListener("input",e=>{const c=e.target.dataset.pjc;if(c==null)return;toCus();pj.ret[c]=e.target.value;pj.rowB[c]="own";store.set("pjRet",pj.ret);store.set("pjRowB",pj.rowB);renderProj()});
+  $("pjReset").addEventListener("click",()=>{pj.ret={};pj.rowB={};pj.rowP={};store.set("pjRet",{});store.set("pjRowB",{});store.set("pjRowP",{});renderProj();renderSwChk()})}
+renderProj();
+// ---- Switch check (cost, payback, drift, risks, tranches) ----
+const sc={fee:store.get("scFee",0),ter:store.get("scTer",0),days:store.get("scDays",3),drift:store.get("scDrift",5),mon:store.get("scMon",3)};
+const pjR=c=>{const own=pj.ret[c]!=null&&pj.ret[c]!=="",b=pj.rowB[c]||(own?"own":pj.base||"avg");return b==="own"&&own?+pj.ret[c]:pjSuggest(c,b==="own"?"avg":b,pj.rowP[c]||pj.per||"5Y").r};
+function renderSwChk(){
+  const P=self.PJ,out=$("swChkOut");if(!out)return;const xs=(P&&P.sw)||[];
+  if(!xs.length){out.innerHTML='<p class="mute small">No switches in 3A right now, so there is nothing to check.</p>';return}
+  const fee=Math.max(0,+sc.fee||0)/100,ter=(+sc.ter||0)/100,days=Math.max(0,+sc.days||0),thr=Math.max(0,+sc.drift||0),mon=Math.max(1,Math.round(+sc.mon||1));
+  const tot=P.tot||1,gap=k=>Math.abs(((P.cur[k]||0)-(P.tg[k]||0))/tot*100);
+  const hasBIC=BIC&&BIC.rows&&BIC.rows.length,mf=f=>{const r=hasBIC&&BIC.rows.find(r=>r[3]===(typeof code==="function"?code(f):f));return r&&r[4]&&r[4]!=="-"?r[4]:""};
+  let T=0,F=0,O=0;const small=[],loss=[],rows=xs.map(x=>{const ri=pjR(label(x.tk)),ro=pjR(label(x.fk)),cost=x.amt*fee,oom=x.amt*ri/100*days/365,adv=(ri-ro)/100-ter;
+    T+=x.amt;F+=cost;O+=oom;const pb=adv>0?(cost+oom)/(x.amt*adv)*12:null;
+    if(Math.max(gap(x.fk),gap(x.tk))<thr)small.push(x);
+    const h=H.find(r=>r[0]===x.from);if(h&&!loss.some(l=>l.f===x.from)&&typeof h[4]==="number"&&h[4]<0)loss.push({f:x.from,pl:h[4],pct:h[4]/(h[3]-h[4])});
+    return `<tr><td>${esc(x.from)} → ${esc(x.to.f)}</td><td>${fmt(x.amt)}</td><td>${fmt(cost+oom)}</td><td>${(ri-ro>=0?"+":"")+(ri-ro).toFixed(1)}%</td><td>${pb==null?'<span class="mute">no payback on return</span>':pb<1?"under a month":pb.toFixed(pb<10?1:0)+" months"}</td></tr>`}).join("");
+  // master-fund overlap: an In fund that feeds the same master fund as something already held
+  const hm={};H.forEach(r=>{const m=mf(r[0]);if(m)(hm[m]=hm[m]||[]).push(r[0])});
+  const ov=[...new Set(xs.map(x=>x.to.f))].map(f=>{const m=mf(f);const o=m?(hm[m]||[]).filter(n=>n!==f):[];return o.length?`${f} and ${o.join(", ")} both invest in ${m}`:""}).filter(Boolean);
+  const fx=[...new Set(xs.map(x=>x.to.f))].filter(f=>/(-UH|UH\b|UNHEDGED)/i.test(f));
+  const per=T/mon;
+  // expected return of the mix before and after the switches, using the projection's return per fund type
+  const ks=P.keys.filter(k=>(P.cur[k]||0)>=1||(P.tg[k]||0)>=1),sumC=ks.reduce((a,k)=>a+(P.cur[k]||0),0)||1;
+  const eNow=ks.reduce((a,k)=>a+(P.cur[k]||0)/sumC*pjR(label(k)),0),eA=P.paShare?ks.reduce((a,k)=>a+Math.max(0,P.paShare(k))*pjR(label(k)),0):null;
+  out.innerHTML=`<div class="figs" style="margin-top:10px">${[[M(T),"Total switched (THB)"],[fmt(F),"Switch fees (THB)"],[fmt(O),`Return missed over ${days} day${days===1?"":"s"} out`],[eA==null?"—":`${eNow.toFixed(1)}% → ${eA.toFixed(1)}%`,"Expected return a year, today → Plan A"],[M(per),`A month, over ${mon} month${mon>1?"s":""}`]].map(([b,t])=>`<div class="fig"><b>${b}</b><span>${esc(t)}</span></div>`).join("")}</div>
+  <h4>Cost and payback for each switch</h4><div class="scroll"><table><thead><tr><th>Switch</th><th>Amount</th><th>Cost (fee + days out)</th><th>Return gap In vs Out</th><th>Pays back in</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small mute">Return gap uses the projection's return for each fund type, minus the TER difference. Where the In fund type's expected return isn't higher, the switch is for risk or mix, not return.</p>
+  <h4>Things to check</h4><ul>
+  ${small.length?`<li class="warn">${small.length} switch${small.length>1?"es move":" moves"} money where both fund types are within ${thr} points of target (${[...new Set(small.map(x=>label(x.fk)+" → "+label(x.tk)))].map(esc).join(", ")}). New money may close these without switching.</li>`:`<li>Every switch closes a gap of at least ${thr} points.</li>`}
+  ${loss.length?`<li class="warn">Switching out of ${loss.map(l=>`${esc(l.f)} (${fmt(l.pl)} THB, ${pc(l.pct)})`).join(", ")} locks in a loss.</li>`:""}
+  ${ov.length?`<li class="warn">Overlap: ${ov.map(esc).join("; ")}.</li>`:hasBIC?"":"<li>Load returns in Best in class to check master-fund overlap.</li>"}
+  ${fx.length?`<li>${fx.map(esc).join(", ")} ${fx.length>1?"look":"looks"} unhedged, so THB moves add to the swing.</li>`:"<li>Check whether foreign In funds hedge currency risk.</li>"}
+  <li>Confirm each move is a switch (สับเปลี่ยน) inside the AMC, not a sell and buy, so the holding period and tax benefit carry over.</li>
+  <li>Check each AMC's cut-off time, settlement days and any switching fee before placing orders.</li>
+  <li>Spread the moves: about ${M(per)} a month over ${mon} month${mon>1?"s":""} cuts timing risk. Review the plan every quarter.</li></ul>`;
+}
+{const b=(id,k)=>{const el=$(id);el.value=sc[k];el.addEventListener("input",()=>{sc[k]=el.value;store.set(id,el.value);renderSwChk()})};b("scFee","fee");b("scTer","ter");b("scDays","days");b("scDrift","drift");b("scMon","mon")}
+renderSwChk();
+renderBIC();
+showUpd();
+if(!LIST.length)openForm();
+})();
+</script>
+</body>
+</html>

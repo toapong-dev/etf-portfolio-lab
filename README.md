@@ -26,6 +26,7 @@ Everything runs client-side. There is no server and no build step for the page.
 | `thai/scripts/make_page.py` | Generates `thai/index.html` from `index.html`, so both pages share one codebase. |
 | `scripts/build_thai_fund_db.py` | Converts the monthly Thai fund database `.xlsx` in `data/thai-fund-db/` into `thai-funds-backtest/funddb.json`. |
 | `thai-funds-backtest/` | The Thai fund backtest page (`index.html`, `engine.js`, `funddb.json`). |
+| `tax-funds/` | The Thai tax fund rebalancing page (`index.html`). |
 | `.github/workflows/refresh-and-deploy.yml` | Rebuilds both datasets Tue–Sat at 10:47 Bangkok time and deploys to GitHub Pages. |
 
 The data files (~31 MB) are generated, not committed.
@@ -84,6 +85,12 @@ The `/thai` page itself is unchanged: its charts and optimizer work on daily NAV
 Only the fund table is exported. Other sheets (such as the "Fund Data" holdings template) are ignored. The script uses the Python standard library only.
 
 To preview locally, copy `thai-funds-backtest/` into a folder next to a `thai/` folder holding `etfs.json` and `d/` (from the live site or a local build), then serve that folder with `python3 -m http.server`. Without `thai/`, the page still works on the database alone.
+
+## Tax fund rebalancing (`/tax-funds`)
+
+Compares a portfolio of Thai tax-saving funds (RMF, ThaiESG, ThaiESGX, SSF, SSFX) with a target mix, then lists same-AMC switches, new-money buys, projections and the top 5 funds per category. Categories, fund houses and returns come from `thai-funds-backtest/funddb.json`.
+
+**Never commit holdings.** The page ships with a made-up example only. Real holdings are pasted in or loaded from a backup file, and are kept in the browser's `localStorage`; nothing is uploaded.
 
 ## Run locally
 

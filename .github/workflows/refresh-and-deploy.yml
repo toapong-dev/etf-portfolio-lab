@@ -47,6 +47,12 @@ jobs:
           mkdir -p site/thai-funds-backtest
           cp thai-funds-backtest/index.html thai-funds-backtest/engine.js thai-funds-backtest/funddb.json site/thai-funds-backtest/
 
+      # ---- Thai tax fund rebalancing (/tax-funds), reads the funddb.json above ----
+      - name: Add tax fund rebalancing page
+        run: |
+          mkdir -p site/tax-funds
+          cp tax-funds/index.html site/tax-funds/
+
       # ---- Thai funds (SEC Thailand Open API) ----
       - name: Restore Thai NAV history
         id: thai_restore
