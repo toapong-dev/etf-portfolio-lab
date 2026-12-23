@@ -51,7 +51,7 @@ jobs:
       - name: Add tax fund rebalancing page
         run: |
           mkdir -p site/tax-funds
-          cp tax-funds/index.html site/tax-funds/
+          cp tax-funds/index.html tax-funds/decision.js tax-funds/ranking.js tax-funds/risk.js tax-funds/tracker.js site/tax-funds/
 
       # ---- Thai funds (SEC Thailand Open API) ----
       - name: Restore Thai NAV history
