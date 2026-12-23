@@ -28,6 +28,14 @@ const backup=tracker.exportData(tc);assert.equal(backup.portfolio.holdings.lengt
 let ts={version:1,items:[],snapshots:[]};tracker.addPlan(tc,ts);tracker.addPlan(tc,ts);assert.equal(ts.items.length,1);
 assert.equal(tracker.inspect(tc,ts.items[0]).possible,false);
 assert.equal(tracker.parseBackup(backup).portfolio.holdings.length,2);
+const snap=tracker.snapshot({...tc,portfolioName:"Test",settings:{asof:"1 Jan 2026",values:{planX:[{type:"A",pct:30},{type:"C",pct:20}]}}},"=1+1");
+const kept=tracker.validateState({version:1,items:[],snapshots:[snap,{...snap,id:"old",all:undefined}]});
+assert.equal(tracker.historySnaps(kept).length,1);
+const hist=tracker.historyRows("Test",tracker.historySnaps(kept));
+assert.deepEqual([...hist.sum[0].slice(3,11)],[100000,20000,0,0,120000,"",40000,160000]);
+assert.equal(hist.funds.length,2);assert.equal(hist.funds[0][8],83.33);assert.equal(hist.funds[0][9],60);
+assert.equal(hist.sum[0].length,14);assert.equal(hist.funds[0].length,11);
+assert.ok(tracker.toCSV(hist.sum).includes(",'=1+1,"));assert.equal(tracker.toCSV([['a,"b']]),'\ufeff"a,""b"\r\n');
 for(const f of elements.sR.listeners.click)f({target:elements.sR});
 assert.ok(elements.decisionOut.innerHTML.includes('Plan C'));
 console.log('errors',errors.filter(e=>!e.includes("before initialization")));
