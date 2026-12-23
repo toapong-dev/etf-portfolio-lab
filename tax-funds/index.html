@@ -161,7 +161,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <div><label for="pend" id="pendL">Pending orders</label><select id="pend"></select></div>
 </div>
 <div class="todo">
-<div><h3 id="swAh">A. Switch inside the same AMC</h3><p class="small mute">Tax-fund switches only work between funds of the same fund house and the same wrapper (RMF, ThaiESG, ThaiESGX, SSF or SSFX), so each move stays inside one AMC. It uses a fund already held where it can, otherwise another fund from that AMC in the fund database.</p><div class="swopt"><label><input type="checkbox" id="swcOn"> Compare each "In" fund with the top 5</label><label>Return period <select id="swcPer"><option value="3M">3 months</option><option value="6M">6 months</option><option value="1Y">1 year</option><option value="3Y">3 years</option><option value="5Y">5 years</option><option value="10Y">10 years</option></select></label><span class="small mute" id="swcHint"></span></div><div id="swA"></div><details class="swchk" id="swChk"><summary>Switch check: cost, payback, risks and timing</summary>
+<div><h3 id="swAh">A. Switch inside the same AMC</h3><p class="small mute">Tax-fund switches only work between funds of the same fund house and the same wrapper (RMF, ThaiESG, ThaiESGX, SSF or SSFX), so each move stays inside one AMC. Eligible destinations are ranked using matched historical risk and consistency, known expenses and master-fund overlap. You can override the proposed destination.</p><div class="swopt"><label><input type="checkbox" id="swcOn"> Compare each "In" fund with the top 5</label><label>Return period <select id="swcPer"><option value="3M">3 months</option><option value="6M">6 months</option><option value="1Y">1 year</option><option value="3Y">3 years</option><option value="5Y">5 years</option><option value="10Y">10 years</option></select></label><span class="small mute" id="swcHint"></span></div><details class="swchk"><summary>Optional fund expense assumptions</summary><p class="small mute">Enter known ongoing expense percentages from fund fact sheets; unknown is not assumed zero. Published NAV performance is not charged again.</p><div id="rankFees"></div></details><div id="swA"></div><details class="swchk" id="swChk"><summary>Switch check: cost, payback, risks and timing</summary>
 <p class="small mute">Scenarios under the assumptions below, not advice. Fees and TER aren't in the fund database, so type them in from each AMC's fact sheet.</p>
 <div class="ctrls">
 <div><label for="scFee">Switch fee (% of amount)</label><input id="scFee" type="number" min="0" max="5" step="0.05"></div>
@@ -195,13 +195,19 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <div><label for="pjPer">Set every row's period to</label><select id="pjPer"><option value="1Y">1 year</option><option value="3Y">3 years</option><option value="5Y">5 years</option><option value="10Y">10 years</option></select></div>
 <div><label for="pjInf">Inflation (% a year)</label><input id="pjInf" type="number" min="0" max="20" step="0.1"></div>
 </div>
-<div class="figs" id="pjFigs" style="margin-top:22px"></div>
+<p class="small mute">Single-mix illustration below is gross of one-time switching costs. The net strategy comparison after it uses the same selected scenario and horizon.</p><div class="figs" id="pjFigs" style="margin-top:22px"></div>
 <div class="grid2" style="margin-top:22px">
 <div><h3>Yearly return for each fund type</h3><p class="small mute" id="pjSrc"></p><div class="scroll"><table class="pjt" id="pjTab"></table></div><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="pjReset">Reset returns to the suggested figures</button></div></div>
 <div><h3>Value at the end of each year</h3><div id="pjBars" class="pjb"></div><p class="small mute" id="pjNote"></p></div>
 </div>
 </div>
 </section>
+<section class="band alt" id="decision">
+<div class="wrap"><span class="step">Decision comparison</span><h2>Which strategy is worth doing?</h2>
+<p class="mute">Same starting holdings, pending-order treatment, return assumptions and external contributions across the four strategies. Model the immediate proposed switches net of one-off fees and settlement delay.</p>
+<div class="ctrls"><div><label><input type="checkbox" id="decisionTer"> Apply TER difference only if assumed returns are before ongoing expenses</label></div></div>
+<div id="decisionOut" aria-live="polite"></div><div id="riskPanel" style="margin-top:28px"></div></div></section>
+<section class="band" id="execution"><div class="wrap"><span class="step">Track decisions</span><h2>Execution and portfolio history</h2><div id="trackerPanel"></div></div></section>
 <section class="band alt" id="funds">
 <div class="wrap">
 <h2>Funds and fund houses</h2>
@@ -237,6 +243,10 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 </div>
 </section>
 
+<script src="decision.js"></script>
+<script src="ranking.js"></script>
+<script src="risk.js"></script>
+<script src="tracker.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id);
@@ -263,6 +273,7 @@ let FD;
 try{const r=await fetch("../thai-funds-backtest/funddb.json");if(!r.ok)throw new Error("HTTP "+r.status);FD=await r.json()}
 catch(e){$("headline").textContent="The fund database didn’t load";$("sub").textContent=`Check your connection and reload the page. (${e.message})`;document.querySelectorAll("section~section").forEach(s=>s.hidden=true);$("pfEdit").disabled=true;return}
 const CATS=FD.cats,WMAP={RMF:"RMF",SSF:"SSF",SSFX:"SSFX",TESG:"ThaiESG",TESGX:"ThaiESGX"};
+const rankPrefs={overrides:store.get("rankOverrides",{}),fees:store.get("rankFees",{})};
 const DB=FD.funds.filter(f=>WMAP[f[3]]).map(f=>({code:f[0],wrap:WMAP[f[3]],amc:FD.amcs[f[5]],cat:CATS[f[1]]}));
 // ESGXBM70-SW (the LTF switch-in class of BBLAM's BM70 ThaiESGX) is not in the fund database
 const DBC={"ESGXBM70-SW":{code:"ESGXBM70-SW",wrap:"ThaiESGX",amc:"BBLAM",cat:"EQ : Thai (Large)"}};DB.forEach(f=>DBC[f.code]=f);
@@ -358,25 +369,34 @@ function showPlanA(keys,share,val){
 function planSwitch(rs,tot,cur,tg,band,keys0){
   const X=st.scope==="X",c={...cur},keys=[...keys0];let pend=0;
   
-  const cashR=Math.max(0,+st.cash||0),cashE=X?Math.max(0,+st.cashE||0):0,cash=cashR+cashE;
+  const rawR=Math.max(0,+st.cash||0),rawE=X?Math.max(0,+st.cashE||0):0,
+    cashR=qSet("RMF")?Math.min(rawR,qLeft("RMF")):rawR,cashE=qSet("ThaiESG")?Math.min(rawE,qLeft("ThaiESG")):rawE,cash=cashR+cashE;
   const T0=tot+pend,T=T0+cash,need={},excess={};
   keys.forEach(k=>{const g0=tg[k]/tot*T0,g1=tg[k]/tot*T;if(inBand(c[k],g0,band))return;if(c[k]>g0)excess[k]=c[k]-g0;else if(g1>c[k])need[k]=g1-c[k]});
   const pieces=[];
   Object.entries(excess).forEach(([k,e])=>{const fs=rs.filter(r=>keyOf(catOf(r))===k);const s=fs.reduce((a,r)=>a+r[3],0);fs.forEach(r=>pieces.push({f:r[0],w:r[1],amc:amcOf(r[0]),k,amt:e*r[3]/s}))});
-  const dest=(w,amc,k)=>{const h=rs.filter(r=>r[1]===w&&amcOf(r[0])===amc&&keyOf(catOf(r))===k).sort((a,b)=>b[3]-a[3])[0];if(h)return {f:h[0],cat:catOf(h),held:true};const d=DB.find(f=>f.wrap===w&&f.amc===amc&&keyOf(f.cat)===k);return d?{f:d.code,cat:d.cat,held:false}:null};
+  const destCache=new Map();
+  const dest=(w,amc,k,sourceCode)=>{const rk=JSON.stringify([w,amc,sourceCode,label(k)]);if(destCache.has(rk))return destCache.get(rk);
+    const held=rs.filter(r=>r[1]===w&&amcOf(r[0])===amc&&keyOf(catOf(r))===k);
+    const pool=new Map(DB.filter(f=>amc!=="Other"&&f.wrap===w&&f.amc===amc&&keyOf(f.cat)===k).map(f=>[f.code,f]));
+    held.forEach(r=>{if(amc!=="Other")pool.set(r[0],{code:r[0],wrap:w,amc,cat:catOf(r)})});
+    const ranked=TaxFundsRanking.rank([...pool.values()],{FD,holdings:rs,sourceCode,source:{wrap:w,amc},preferences:{fees:rankPrefs.fees}});
+    const best=ranked.find(x=>x.code===rankPrefs.overrides[rk])||ranked[0];
+    const out=best?{f:best.code,cat:best.cat,held:held.some(r=>r[0]===best.code),rankKey:rk,ranked,explanation:best.explanation}:null;
+    destCache.set(rk,out);return out};
   const sw={},stuck=[];
-  pieces.forEach(p=>p.n=Object.keys(need).filter(k=>dest(p.w,p.amc,k)).length);
+  pieces.forEach(p=>p.n=Object.keys(need).filter(k=>dest(p.w,p.amc,k,p.f)).length);
   pieces.sort((a,b)=>(a.n-b.n)||(b.amt-a.amt)).forEach(p=>{
     let left=p.amt;
-    const opts=Object.keys(need).filter(k=>need[k]>1).map(k=>{const d=dest(p.w,p.amc,k);return d?{k,d}:null}).filter(Boolean).sort((a,b)=>(b.d.held-a.d.held)||need[b.k]-need[a.k]);
-    for(const o of opts){if(left<1)break;const x=Math.min(left,need[o.k]);need[o.k]-=x;left-=x;(sw[p.w+" · "+p.amc]=sw[p.w+" · "+p.amc]||[]).push({from:p.f,fk:p.k,to:o.d,tk:o.k,amt:x})}
+    const opts=Object.keys(need).filter(k=>need[k]>1).map(k=>{const d=dest(p.w,p.amc,k,p.f);return d?{k,d}:null}).filter(Boolean).sort((a,b)=>need[b.k]-need[a.k]);
+    for(const o of opts){if(left<1)break;const x=Math.min(left,need[o.k]);need[o.k]-=x;left-=x;(sw[p.w+" · "+p.amc]=sw[p.w+" · "+p.amc]||[]).push({from:p.f,fk:p.k,to:o.d,tk:o.k,amt:x,wrapper:p.w,amc:p.amc,fromCategory:label(p.k)})}
     if(left>=1)stuck.push({...p,amt:left});
   });
   // Plan A: each fund type's share once the same-AMC switches are done (before new money)
   if(self.PJ)PJ.sw=Object.values(sw).flat();const pa={...c};Object.values(sw).flat().forEach(x=>{pa[x.fk]=(pa[x.fk]||0)-x.amt;pa[x.tk]=(pa[x.tk]||0)+x.amt});
   const pv=k=>(pa[k]||0)<1?0:pa[k];showPlanA(keys,k=>pv(k)/T0,pv);
   const amcs=Object.keys(sw).sort((a,b)=>sw[b].reduce((s,x)=>s+x.amt,0)-sw[a].reduce((s,x)=>s+x.amt,0));
-  $("swA").innerHTML=amcs.length?amcs.map(a=>{const [w,amc]=a.split(" · ");return `<div class="amc" style="margin-bottom:12px"><h3><span>${X?wtag(w)+" ":""}${esc(amc)}</span><span class="mute">${fmt(sw[a].reduce((s,x)=>s+x.amt,0))} THB</span></h3>${sw[a].map(x=>`<div class="sw"><span><span class="tag sell">Out</span> <b>${esc(x.from)}</b> <span class="mute small">${esc(label(x.fk))}</span> → <span class="tag buy">In</span> <b>${esc(x.to.f)}</b> <span class="mute small">${esc(x.to.cat)}</span>${x.to.held?"":' <span class="flag">new fund</span>'}</span><b>${fmt(x.amt)}</b></div>`).join("")}</div>`}).join(""):`<p class="mute">No same-AMC switch helps right now.</p>`;
+  $("swA").innerHTML=amcs.length?amcs.map(a=>{const [w,amc]=a.split(" · ");return `<div class="amc" style="margin-bottom:12px"><h3><span>${X?wtag(w)+" ":""}${esc(amc)}</span><span class="mute">${fmt(sw[a].reduce((s,x)=>s+x.amt,0))} THB</span></h3>${sw[a].map(x=>`<div class="sw"><span><span class="tag sell">Out</span> <b>${esc(x.from)}</b> <span class="mute small">${esc(label(x.fk))}</span> → <span class="tag buy">In</span> <b>${esc(x.to.f)}</b> <span class="mute small">${esc(x.to.cat)}</span>${x.to.held?"":' <span class="flag">new fund</span>'}</span><b>${fmt(x.amt)}</b><div style="grid-column:1/-1;width:100%" class="small"><label>Destination <select data-rank-key="${esc(x.to.rankKey)}">${x.to.ranked.map(d=>`<option value="${esc(d.code)}"${d.code===x.to.f?" selected":""}>${esc(d.code)} · ${d.score==null?"not scored":d.score+"/100"}</option>`).join("")}</select></label><p class="mute small">${esc(x.to.explanation)}</p></div></div>`).join("")}</div>`}).join(""):`<p class="mute">No same-AMC switch helps right now.</p>`;
   const bA={};const fits=(w,k)=>DB.some(f=>f.wrap===w&&keyOf(f.cat)===k);
   let used=0;
   [["ThaiESG",cashE],["RMF",cashR]].forEach(([w,cc])=>{if(cc<=0)return;const ks=Object.keys(need).filter(k=>need[k]>=1&&fits(w,k));const ns=ks.reduce((a,k)=>a+need[k],0);const u=Math.min(cc,ns);used+=u;ks.forEach(k=>{const amt=ns?need[k]/ns*u:0;need[k]-=amt;const hold=rs.filter(r=>r[1]===w&&keyOf(catOf(r))===k).sort((a,b)=>b[3]-a[3]).slice(0,2).map(r=>r[0]);const opts=hold.length?[]:DB.filter(f=>f.wrap===w&&keyOf(f.cat)===k).slice(0,3).map(f=>f.code);(bA[k]=bA[k]||[]).push({w,amt,hold,opts})})});
@@ -389,7 +409,7 @@ function planSwitch(rs,tot,cur,tg,band,keys0){
   $("todoSub").textContent=`Plan measured against ${fmt(T)} THB: ${st.pend==="1"&&PEND.length?"holdings plus pending orders":"holdings"} and the new money below. Quota left this year: RMF ${qTxt("RMF")}${X?`, ThaiESG ${qTxt("ThaiESG")}`:""}.`;
   $("swAh").textContent=X?"A. Switch inside the same wrapper and AMC":"A. Switch inside the same AMC";
   $("todoH").textContent=`Switch ${M(swT)} within ${X?"wrappers and ":""}AMCs and buy ${M(used)} with new money`;
-  const over=(qSet("RMF")&&cashR>qLeft("RMF")?` RMF new money is above the ${fmt(qLeft("RMF"))} THB quota left.`:"")+(X&&qSet("ThaiESG")&&cashE>qLeft("ThaiESG")?` ThaiESG new money is above the ${fmt(qLeft("ThaiESG"))} THB quota left.`:"");
+  const over=(qSet("RMF")&&rawR>qLeft("RMF")?` RMF new money is above the ${fmt(qLeft("RMF"))} THB quota left.`:"")+(X&&qSet("ThaiESG")&&rawE>qLeft("ThaiESG")?` ThaiESG new money is above the ${fmt(qLeft("ThaiESG"))} THB quota left.`:"");
   $("after").textContent=`After A and B: ${stT>=1?M(stT)+" stays overweight because no fund of the same wrapper and AMC is in an underweight part of the plan":"nothing is stuck"}${shT>=1?`, and ${M(shT)} of underweight parts is still unfunded (more new money next year)`:""}.${over}`;
 }
 
@@ -581,8 +601,14 @@ function renderBIC(){
 $("bicCat").addEventListener("change",e=>{bic.cat=e.target.value;store.set("bicCat",bic.cat);renderBIC()});
 $("bicPer").addEventListener("change",e=>{bic.per=e.target.value;store.set("bicPer",bic.per);renderBIC()});
 $("bicW").addEventListener("change",e=>{bic.w=e.target.value;store.set("bicW",bic.w);renderBIC()});
-buildPlanEditor();render();
-{const r0=render;render=function(){r0();try{renderBIC()}catch(e){}try{renderProj()}catch(e){console.error(e)}try{renderSwChk()}catch(e){console.error(e)}}}
+$("swA").addEventListener("change",e=>{const k=e.target.dataset.rankKey;if(k){rankPrefs.overrides[k]=e.target.value;store.set("rankOverrides",rankPrefs.overrides);render()}});
+function renderRankFees(){
+ const out=$("rankFees"),codes=[...new Set((self.PJ?.sw||[]).flatMap(x=>[x.from,...x.to.ranked.map(r=>r.code)]))].sort();
+ out.innerHTML=codes.length?'<div class="scroll"><table><thead><tr><th>Fund</th><th>Expense % per year (optional)</th></tr></thead><tbody>'+codes.map(c=>'<tr><td>'+esc(c)+'</td><td><input aria-label="Expense for '+esc(c)+'" type="number" min="0" max="100" step="0.01" data-rank-fee="'+esc(c)+'" value="'+esc(rankPrefs.fees[c]??"")+'"></td></tr>').join("")+'</tbody></table></div>':"<p class='mute small'>No eligible switches in this plan.</p>";
+}
+$("rankFees").addEventListener("change",e=>{const c=e.target.dataset.rankFee;if(!c)return;const v=e.target.value;if(v==="")delete rankPrefs.fees[c];else if(Number.isFinite(+v)&&+v>=0&&+v<=100)rankPrefs.fees[c]=+v;store.set("rankFees",rankPrefs.fees);render()});
+buildPlanEditor();render();renderRankFees();
+{const r0=render;render=function(){r0();renderRankFees();try{renderBIC()}catch(e){}try{renderProj()}catch(e){console.error(e)}try{renderSwChk()}catch(e){console.error(e)}}}
 // ---- Projection: grow each fund type at an assumed yearly return ----
 const PJD=c=>/Money Market/i.test(c)?1.5:/Short/i.test(c)?2:/Bond|Income|Fixed/i.test(c)?2.5:/Gold|Commodit/i.test(c)?5:/Asset Allocation|Mixed|Balanced/i.test(c)?5:/EQ|Equity|Stock|Market|Health|Tech/i.test(c)?7:4;
 const PJB=[["avg","Average"],["med","Median"],["t5","Top 5 avg"],["t10","Top 10 avg"],["own","Your own"]],PJP=["1Y","3Y","5Y","10Y"];
@@ -635,7 +661,7 @@ function renderProj(){
   const mx=Math.max(...yrs.map(x=>x.t))||1;
   $("pjBars").innerHTML=yrs.map(x=>`<div class="y"><span>${x.y?esc(hl(x.y)):"Today"}</span><div class="t" style="width:${x.t/mx*100}%">${ks.map((k,i)=>`<i style="width:${x.v[k]/x.t*100}%;background:${PJC[i%PJC.length]}" title="${esc(label(k))}"></i>`).join("")}</div><span>${M(x.t)}</span></div>`).join("");
   $("pjNote").textContent=`${SCN[scn]} case. ${pj.reb==="1"?"Rebalanced back to the mix at the end of each year.":"No rebalancing: faster-growing fund types take a bigger share over time."}${add?` New money of ${fmt(add)} THB a year is split by the mix.`:""}${noA?" Plan A isn't available on this tab, so the target is used.":""} Start value is today's holdings${mix==="N"?"":", rearranged into "+ml}.`;
-  try{renderSwChk()}catch(e){}
+  try{renderSwChk();renderDecision(hor,scn,rOf(scn))}catch(e){if(e instanceof ReferenceError&&String(e).includes("before initialization"))return;console.error(e);$("decisionOut").textContent="Comparison could not be calculated. Check inputs and reload."; }
 }
 {const toCus=()=>{if(pj.scn!=="cus"){pj.scn="cus";$("pjScn").value="cus";store.set("pjScn","cus")}};const bind=(id,k)=>{const el=$(id);el.value=pj[k];el.addEventListener("input",()=>{pj[k]=el.value;store.set(id,el.value);renderProj()})};bind("pjHor","hor");bind("pjScn","scn");bind("pjYears","years");bind("pjMix","mix");bind("pjNew","add");bind("pjReb","reb");bind("pjInf","inf");bind("pjBase","base");bind("pjPer","per");
   $("pjBase").addEventListener("input",()=>{pj.rowB={};pj.ret={};store.set("pjRowB",{});store.set("pjRet",{});renderProj()});
@@ -646,7 +672,7 @@ function renderProj(){
 renderProj();
 // ---- Switch check (cost, payback, drift, risks, tranches) ----
 const sc={fee:store.get("scFee",0),ter:store.get("scTer",0),days:store.get("scDays",3),drift:store.get("scDrift",5),mon:store.get("scMon",3)};
-const pjR=c=>{const own=pj.ret[c]!=null&&pj.ret[c]!=="",b=pj.rowB[c]||(own?"own":pj.base||"avg");return b==="own"&&own?+pj.ret[c]:pjSuggest(c,b==="own"?"avg":b,pj.rowP[c]||pj.per||"5Y").r};
+const pjR=c=>{if(pj.scn!=="cus"){const h=pj.hor==="c"?Math.min(30,Math.max(.25,+pj.years||1)):(+pj.hor||5);return pjScen(c,h)[pj.scn]??pjScen(c,h).base}const own=pj.ret[c]!=null&&pj.ret[c]!=="",b=pj.rowB[c]||(own?"own":pj.base||"avg");return b==="own"&&own?+pj.ret[c]:pjSuggest(c,b==="own"?"avg":b,pj.rowP[c]||pj.per||"5Y").r};
 function renderSwChk(){
   const P=self.PJ,out=$("swChkOut");if(!out)return;const xs=(P&&P.sw)||[];
   if(!xs.length){out.innerHTML='<p class="mute small">No switches in 3A right now, so there is nothing to check.</p>';return}
@@ -671,18 +697,62 @@ function renderSwChk(){
   <p class="small mute">Return gap uses the projection's return for each fund type, minus the TER difference. Where the In fund type's expected return isn't higher, the switch is for risk or mix, not return.</p>
   <h4>Things to check</h4><ul>
   ${small.length?`<li class="warn">${small.length} switch${small.length>1?"es move":" moves"} money where both fund types are within ${thr} points of target (${[...new Set(small.map(x=>label(x.fk)+" → "+label(x.tk)))].map(esc).join(", ")}). New money may close these without switching.</li>`:`<li>Every switch closes a gap of at least ${thr} points.</li>`}
-  ${loss.length?`<li class="warn">Switching out of ${loss.map(l=>`${esc(l.f)} (${fmt(l.pl)} THB, ${pc(l.pct)})`).join(", ")} locks in a loss.</li>`:""}
+  ${loss.length?`<li class="warn">Switching out of ${loss.map(l=>`${esc(l.f)} (${fmt(l.pl)} THB, ${pc(l.pct)})`).join(", ")} has an existing unrealized loss already reflected in current holdings; evaluate the forward-looking return and risk.</li>`:""}
   ${ov.length?`<li class="warn">Overlap: ${ov.map(esc).join("; ")}.</li>`:hasBIC?"":"<li>Load returns in Best in class to check master-fund overlap.</li>"}
   ${fx.length?`<li>${fx.map(esc).join(", ")} ${fx.length>1?"look":"looks"} unhedged, so THB moves add to the swing.</li>`:"<li>Check whether foreign In funds hedge currency risk.</li>"}
   <li>Confirm each move is a switch (สับเปลี่ยน) inside the AMC, not a sell and buy, so the holding period and tax benefit carry over.</li>
   <li>Check each AMC's cut-off time, settlement days and any switching fee before placing orders.</li>
   <li>Spread the moves: about ${M(per)} a month over ${mon} month${mon>1?"s":""} cuts timing risk. Review the plan every quarter.</li></ul>`;
 }
-{const b=(id,k)=>{const el=$(id);el.value=sc[k];el.addEventListener("input",()=>{sc[k]=el.value;store.set(id,el.value);renderSwChk()})};b("scFee","fee");b("scTer","ter");b("scDays","days");b("scDrift","drift");b("scMon","mon")}
-renderSwChk();
-renderBIC();
-showUpd();
+{const b=(id,k)=>{const el=$(id);el.value=sc[k];el.addEventListener("input",()=>{sc[k]=el.value;store.set(id,el.value);renderProj()})};b("scFee","fee");b("scTer","ter");b("scDays","days");b("scDrift","drift");b("scMon","mon")}
+const applyTer=$("decisionTer");applyTer.checked=store.get("decisionTer",false)===true;
+applyTer.addEventListener("change",()=>{store.set("decisionTer",applyTer.checked);renderProj()});
+function comparisonSettings(){
+ const values={};const keys=["scope","band","cash","cashE","pend","planR","planX","pjHor","pjYears","pjScn","pjMix","pjNew","pjReb","pjInf","pjRet","pjBase","pjPer","pjRowB","pjRowP","scFee","scTer","scDays","scDrift","scMon","decisionTer","rankOverrides","rankFees","riskSettings"];
+ keys.forEach(k=>{const v=store.get(k,null);if(v!==null)values[k]=v});
+ Object.assign(values,{scope:st.scope,band:st.band,cash:st.cash,cashE:st.cashE,pend:st.pend,planR:st.plan.R,planX:st.plan.X,pjHor:pj.hor,pjYears:pj.years,pjScn:pj.scn,pjMix:pj.mix,pjNew:pj.add,pjReb:pj.reb,pjInf:pj.inf,pjRet:pj.ret,pjBase:pj.base,pjPer:pj.per,pjRowB:pj.rowB,pjRowP:pj.rowP,scFee:sc.fee,scTer:sc.ter,scDays:sc.days,scDrift:sc.drift,scMon:sc.mon,decisionTer:applyTer.checked,rankOverrides:rankPrefs.overrides,rankFees:rankPrefs.fees,riskSettings:store.get("riskSettings",null)});
+ return {values,quota:QUOTA,asof:PF.asof};
+}
+function restoreSettings(saved){
+ const v=saved?.values;if(!v||typeof v!=="object")return false;
+ const allowed=["scope","band","cash","cashE","pend","planR","planX","pjHor","pjYears","pjScn","pjMix","pjNew","pjReb","pjInf","pjRet","pjBase","pjPer","pjRowB","pjRowP","scFee","scTer","scDays","scDrift","scMon","decisionTer","rankOverrides","rankFees","riskSettings"];
+ for(const k of allowed)if(Object.hasOwn(v,k)){
+   let x=v[k];
+   if(k==="planR"||k==="planX"){if(!Array.isArray(x))continue;x=x.filter(p=>p&&typeof p.type==="string"&&(ALLCATS.includes(p.type)||GN.includes(p.type))&&Number.isFinite(+p.pct)&&+p.pct>=0).map(p=>({type:p.type,pct:+p.pct}));if(!x.length)continue;}
+   else if(k==="riskSettings"){if(!x||typeof x.preset!=="string"||!Array.isArray(x.inputs)||x.inputs.length!==8)continue;x={preset:x.preset,inputs:x.inputs.map((v,i)=>Math.min(i===7?100:1000,Math.max(i===7?0:-100,+v||0)))};}
+   else if(["pjRet","pjRowB","pjRowP","rankOverrides","rankFees"].includes(k)){if(!x||typeof x!=="object"||Array.isArray(x))continue;x=Object.fromEntries(Object.entries(x).filter(([a,b])=>!["__proto__","prototype","constructor"].includes(a)&&["number","string"].includes(typeof b)));}
+   else if(k==="decisionTer")x=x===true;
+   else if(["scope","pend","pjHor","pjScn","pjMix","pjReb","pjBase","pjPer"].includes(k)){
+     const choices={scope:["R","X"],pend:["0","1"],pjHor:["0.25","0.5","1","3","5","10","c"],pjScn:["bear","base","bull","cus"],pjMix:["A","T","N"],pjReb:["0","1"],pjBase:["avg","med","t5","t10"],pjPer:["1Y","3Y","5Y","10Y"]};
+     x=String(x);if(!choices[k].includes(x))continue;
+   }else {const limits={band:[0,100],cash:[0,1e12],cashE:[0,1e12],pjYears:[.25,30],pjNew:[0,1e12],pjInf:[0,20],scFee:[0,100],scTer:[-100,100],scDays:[0,365],scDrift:[0,100],scMon:[1,24]};if(!limits[k]||!Number.isFinite(+x))continue;x=Math.max(limits[k][0],Math.min(limits[k][1],+x));}
+   store.set(k,x);
+ }
+ return true;
+}
+function renderDecision(hor,scn,rf){
+ const P=self.PJ;if(!P||!P.tot||!self.TaxFundsDecision)return;
+ const initial={RMF:qSet("RMF")?Math.min(Math.max(0,+st.cash||0),qLeft("RMF")):Math.max(0,+st.cash||0),ThaiESG:st.scope==="X"?(qSet("ThaiESG")?Math.min(Math.max(0,+st.cashE||0),qLeft("ThaiESG")):Math.max(0,+st.cashE||0)):0};
+ const current=rows().map(r=>[r[0],r[1],catOf(r),r[3],r[4],r[5]]);
+ const candidateFor=(w,k)=>{const eligible=DB.filter(f=>f.wrap===w&&keyOf(f.cat)===k);return TaxFundsRanking.rank(eligible,{FD,holdings:current,preferences:{fees:rankPrefs.fees}})[0]||null};
+ // Category assumptions are already annual percentage inputs. Cash is explicitly zero return.
+ const result=TaxFundsDecision.compare({holdings:current,switches:P.sw,contributions:initial,annual:pj.add,years:hor,feePct:sc.fee,days:sc.days,terDifference:sc.ter,applyTer:applyTer.checked,target:P.tg,keyOf,rate:k=>Number.isFinite(rf(k))?rf(k)/100:pjR(label(k))/100,candidateFor});
+ const money=x=>fmt(x),pct=x=>x==null?"—":x.toFixed(1)+" pp",hold=result[0],allAdd=initial.RMF+initial.ThaiESG;
+ const realFactor=Math.pow(1+Math.max(-.99,+pj.inf/100||0),hor);
+ $("decisionOut").innerHTML='<p class="small mute">'+esc(SCN[scn])+' assumptions · '+hor+' years · Starting value '+money(P.tot)+' THB · shared initial new money '+money(allAdd)+' THB · shared annual new money '+money(+pj.add||0)+' THB.</p><div class="scroll"><table><thead><tr><th>Metric</th>'+result.map(x=>'<th>'+esc(x.name)+'</th>').join("")+'</tr></thead><tbody>'+
+ [["Ending value (THB)",x=>money(x.end)],["Net gain excluding contributions",x=>money(x.gain)],["Difference vs Hold",x=>money(x.end-hold.end)],["Real ending value (today’s THB)",x=>money(x.end/realFactor)],["Total external contributions",x=>money(x.put)],["Amount switched",x=>money(x.switchedAmount)],["One-off switching fees",x=>money(x.fees)],["Modeled return missed during delay",x=>money(x.missed)],["Unallocated initial cash",x=>money(x.cashAtStart)],["Initial allocation gap (half absolute deviation)",x=>pct(x.immediateDrift)],["Ending allocation gap",x=>pct(x.drift)]].map(([n,f])=>'<tr><th>'+esc(n)+'</th>'+result.map(x=>'<td>'+f(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'+
+ '<h3 style="margin-top:20px">Portfolio value over time</h3><div class="scroll"><table><thead><tr><th>Year</th>'+result.map(x=>'<th>'+esc(x.name)+'</th>').join("")+'</tr></thead><tbody>'+result[0].series.map((z,i)=>'<tr><td>'+Number(z.year.toFixed(2))+'</td>'+result.map(x=>'<td>'+money(x.series[i].value)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'+
+ '<p class="small mute">Hold and Plan A put the same initial new cash into their respective existing wrapper mixes; Plan B and C direct that cash to eligible target gaps. Unused money is held as unallocated cash at 0% return. Future annual contributions arrive at each period end, pro rata to initial investable RMF/ThaiESG positions; future-year eligibility and quotas are not assumed verified. This comparison allows holdings to drift, not hypothetical annual switches. Fees are charged once and delays reduce time invested; past annual returns generally already incorporate ongoing expenses. Positive TER adjustment is applied only to switched lots if the optional gross-return checkbox is enabled. Plan A and C use the same proposed 3A switches; spreads are not simulated. Allocation gap is expressed in percentage points; lower is closer to your target. This is scenario analysis, not an order.</p>'+
+ ((!qSet("RMF")&&initial.RMF>0)||(!qSet("ThaiESG")&&initial.ThaiESG>0)?'<p class="warn small">A current-year quota is not entered; new money is an assumption, not a verified eligible purchase.</p>':"");
+ TaxFundsRisk.render($("riskPanel"),{FD,holdings:hold.initialHoldings,alternatives:Object.fromEntries(result.slice(1).map(x=>[x.name,x.initialHoldings])),fmt,settings:store.get("riskSettings",null),onChange:x=>store.set("riskSettings",x)});
+ const context={portfolioId:PF.id,portfolioName:PF.name,holdings:FH(),actualHoldings:H,pending:PEND,switches:P.sw,get settings(){return comparisonSettings()},scope:st.scope,fmt,esc,
+ onRestoreSettings:saved=>{if(restoreSettings(saved))location.reload()},
+ ...(PF!==DEMO?{onRestorePortfolio:saved=>{const p=cleanPf({name:PF.name,asof:saved.settings?.asof||PF.asof,h:saved.holdings,pend:saved.pending,quota:saved.settings?.quota||QUOTA});if(!restoreSettings(saved.settings))throw new Error("Backup settings are invalid");saveAll([p])}}:{})};
+ TaxFundsTracker.render($("trackerPanel"),context);
+}
+renderProj();renderBIC();showUpd();
 })();
 </script>
 </body>
 </html>
+
