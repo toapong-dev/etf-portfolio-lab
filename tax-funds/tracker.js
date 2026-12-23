@@ -51,38 +51,43 @@ function inspect(c,i){
  const sourceDelta=source-num(i.sourceBefore),destDelta=dest-num(i.destinationBefore);
  return {source,dest,incoming,sourceDelta,destDelta,possible:sourceDelta<=-i.amount*.8&&destDelta>=i.amount*.8};
 }
+// Suggested switches kept with a snapshot: one record per switch, for the plan on screen and each saved plan.
+function cleanSwitches(a){return (Array.isArray(a)?a:[]).slice(0,2000).filter(x=>isObj(x)&&x.from&&x.to&&num(x.amt)>0).map(x=>({plan:text(x.plan),on:x.on===true,view:text(x.view),wrapper:text(x.wrapper),amc:text(x.amc),from:text(x.from),fromType:text(x.fromType),fromValue:amount(x.fromValue),to:text(x.to),toType:text(x.toType),toValue:amount(x.toValue),amt:amount(x.amt),held:x.held===true,score:x.score==null?null:num(x.score),best:text(x.best),rFrom:amount(x.rFrom),rTo:amount(x.rTo),scenario:text(x.scenario),fee:amount(x.fee)}))}
 function validateState(raw){
  if(!isObj(raw)||raw.version!==VERSION||!Array.isArray(raw.items)||!Array.isArray(raw.snapshots))throw new Error('Unsupported tracker backup.');
  const items=raw.items.slice(0,5000).filter(i=>isObj(i)&&i.id&&i.from&&i.to&&i.wrapper&&num(i.amount)>0).map(i=>({
  id:text(i.id).length===250?String(i.id).slice(0,1500):text(i.id),route:String(i.route||'').slice(0,1200),from:text(i.from),to:text(i.to),wrapper:text(i.wrapper),amc:text(i.amc),scope:text(i.scope),amount:amount(i.amount),status:statuses.includes(i.status)?i.status:'proposed',createdAt:text(i.createdAt),updatedAt:text(i.updatedAt),sourceBefore:Math.max(0,num(i.sourceBefore)),destinationBefore:Math.max(0,num(i.destinationBefore)),toCategory:text(i.toCategory),fromCategory:text(i.fromCategory),note:text(i.note)
  }));
- const snapshots=raw.snapshots.slice(0,200).filter(s=>isObj(s)&&s.id&&s.at&&Array.isArray(s.holdings)&&Array.isArray(s.pending)).map(s=>({id:text(s.id),at:text(s.at),label:text(s.label),scope:text(s.scope),holdings:currentHoldings({actualHoldings:s.holdings}),pending:currentPending({pending:s.pending}),...(isObj(s.all)&&Array.isArray(s.all.holdings)&&Array.isArray(s.all.pending)?{all:{holdings:currentHoldings({actualHoldings:s.all.holdings}),pending:currentPending({pending:s.all.pending})}}:{}),settings:isObj(s.settings)?clone(s.settings):{}}));
+ const snapshots=raw.snapshots.slice(0,200).filter(s=>isObj(s)&&s.id&&s.at&&Array.isArray(s.holdings)&&Array.isArray(s.pending)).map(s=>({id:text(s.id),at:text(s.at),label:text(s.label),scope:text(s.scope),holdings:currentHoldings({actualHoldings:s.holdings}),pending:currentPending({pending:s.pending}),...(isObj(s.all)&&Array.isArray(s.all.holdings)&&Array.isArray(s.all.pending)?{all:{holdings:currentHoldings({actualHoldings:s.all.holdings}),pending:currentPending({pending:s.all.pending})}}:{}),...(Array.isArray(s.switches)?{switches:cleanSwitches(s.switches)}:{}),settings:isObj(s.settings)?clone(s.settings):{}}));
  return {version:VERSION,items,snapshots};
 }
 const total=h=>h.reduce((s,r)=>s+num(r[3]),0);
 const pendingTotal=p=>p.reduce((s,r)=>s+num(r[1]),0);
 const scopedHoldings=c=>currentHoldings(c).filter(r=>c.scope!=='R'||r[1]==='RMF');
 const scopedPending=c=>currentPending(c).filter(r=>c.scope!=='R'||r[2]==='RMF');
-function snapshot(c,label){return {id:now()+'-'+Math.random().toString(36).slice(2,8),at:now(),label:text(label),scope:text(c.scope||'all'),holdings:scopedHoldings(c),pending:scopedPending(c),all:{holdings:currentHoldings(c),pending:currentPending(c)},settings:clone(c.settings||{})}}
+function snapshot(c,label){return {id:now()+'-'+Math.random().toString(36).slice(2,8),at:now(),label:text(label),scope:text(c.scope||'all'),holdings:scopedHoldings(c),pending:scopedPending(c),all:{holdings:currentHoldings(c),pending:currentPending(c)},...(c.planSwitches?{switches:cleanSwitches(c.planSwitches())}:{}),settings:clone(c.settings||{})}}
 function diffHoldings(a,b){const m=new Map(); for(const r of a||[])m.set(key(r[0],r[1]),{fund:r[0],wrapper:r[1],before:num(r[3]),after:0});for(const r of b||[]){const k=key(r[0],r[1]);if(!m.has(k))m.set(k,{fund:r[0],wrapper:r[1],before:0,after:0});m.get(k).after=num(r[3])}return [...m.values()].map(x=>({...x,delta:x.after-x.before})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))}
-function exportData(c){return {app:'tax-funds-decision-backup',version:VERSION,exportedAt:now(),portfolio:{id:text(c.portfolioId),name:text(c.portfolioName),scope:text(c.scope),holdings:currentHoldings(c),pending:currentPending(c),settings:clone(c.settings||{})},tracker:load(c)}}
-function parseBackup(raw){if(!isObj(raw)||raw.app!=='tax-funds-decision-backup'||raw.version!==VERSION||!isObj(raw.portfolio)||!Array.isArray(raw.portfolio.holdings)||!Array.isArray(raw.portfolio.pending)||!isObj(raw.portfolio.settings))throw new Error('This is not a decision-system backup.');return {portfolio:{id:text(raw.portfolio.id),name:text(raw.portfolio.name),scope:text(raw.portfolio.scope),holdings:currentHoldings({actualHoldings:raw.portfolio.holdings}),pending:currentPending({pending:raw.portfolio.pending}),settings:clone(raw.portfolio.settings)},tracker:validateState(raw.tracker)}}
-// ---- snapshot history: one summary row per snapshot, one row per fund, in the columns of a "Snapshots" and a "Snapshot holdings" sheet tab ----
+function exportData(c){return {app:'tax-funds-decision-backup',version:VERSION,exportedAt:now(),portfolio:{id:text(c.portfolioId),name:text(c.portfolioName),scope:text(c.scope),holdings:currentHoldings(c),pending:currentPending(c),settings:clone(c.settings||{})},tracker:load(c),myPlans:c.myPlans?clone(c.myPlans()):[]}}
+function parseBackup(raw){if(!isObj(raw)||raw.app!=='tax-funds-decision-backup'||raw.version!==VERSION||!isObj(raw.portfolio)||!Array.isArray(raw.portfolio.holdings)||!Array.isArray(raw.portfolio.pending)||!isObj(raw.portfolio.settings))throw new Error('This is not a decision-system backup.');return {portfolio:{id:text(raw.portfolio.id),name:text(raw.portfolio.name),scope:text(raw.portfolio.scope),holdings:currentHoldings({actualHoldings:raw.portfolio.holdings}),pending:currentPending({pending:raw.portfolio.pending}),settings:clone(raw.portfolio.settings)},tracker:validateState(raw.tracker),myPlans:Array.isArray(raw.myPlans)?raw.myPlans:[]}}
+// ---- snapshot history: one summary row per snapshot, one row per fund and one row per suggested switch, in the columns of the "Snapshots", "Snapshot holdings" and "Snapshot switches" sheet tabs ----
 const SUM_HEAD=['Date','Portfolio','Label','RMF (THB)','ThaiESG (THB)','ThaiESGX (THB)','SSF and SSFX (THB)','Tax funds total (THB)','Profit/loss (THB)','Pending orders (THB)','Total with pending (THB)','Total assets (THB)','Data as of','Snapshot ID'];
 const FUND_HEAD=['Date','Portfolio','Label','Fund','Wrapper','Fund type','Value (THB)','Profit/loss (THB)','Share of tax funds (%)','Target for fund type (%)','Snapshot ID'];
+const SWITCH_HEAD=['Date','Portfolio','Label','Plan','On screen','View','Wrapper','AMC','From fund','From fund type','From fund value (THB)','To fund','To fund type','To fund value (THB)','Switch amount (THB)','To fund already held','Score of To fund','Best-scoring fund','Assumed return, From (% a year)','Assumed return, To (% a year)','Scenario','Switch fee (THB)','Snapshot ID'];
+const KINDS={sum:['Snapshots','snapshots',SUM_HEAD],funds:['Snapshot holdings','snapshot-holdings',FUND_HEAD],switches:['Snapshot switches','snapshot-switches',SWITCH_HEAD]};
 const stamp=d=>{const t=new Date(d);if(isNaN(t))return text(d);const z=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate())+' '+z(t.getHours())+':'+z(t.getMinutes())};
 // Snapshots taken in the RMF view before this history existed hold RMF only, so they can't be compared with the rest.
 const historySnaps=s=>s.snapshots.filter(x=>x.all||x.scope!=='R').slice().sort((a,b)=>a.at.localeCompare(b.at));
 function historyRows(name,snaps){
- const sum=[],funds=[];
+ const sum=[],funds=[],switches=[];
  for(const x of snaps){
   const {holdings:h,pending:p}=x.all||x,by=(...w)=>amount(total(h.filter(r=>w.includes(r[1])))),all=amount(total(h)),pend=amount(pendingTotal(p)),when=stamp(x.at),v=x.settings?.values||{};
   const plan=Array.isArray(v.planX)?v.planX:[],ps=plan.reduce((a,t)=>a+num(t.pct),0),pl=h.length&&h.every(r=>r[4]!=null)?amount(h.reduce((a,r)=>a+num(r[4]),0)):'';
   const target=cat=>ps>0?amount(num(plan.find(t=>t.type===cat)?.pct)/ps*100):'';
   sum.push([when,name,x.label,by('RMF'),by('ThaiESG'),by('ThaiESGX'),by('SSF','SSFX'),all,pl,pend,amount(all+pend),'',text(x.settings?.asof),x.id]);
   for(const r of h.slice().sort((a,b)=>b[3]-a[3]))funds.push([when,name,x.label,r[0],r[1],r[2],amount(r[3]),r[4]==null?'':amount(r[4]),all?amount(r[3]/all*100):0,target(r[2]),x.id]);
+  for(const w of x.switches||[])switches.push([when,name,x.label,w.plan,w.on?'Yes':'No',w.view,w.wrapper,w.amc,w.from,w.fromType,w.fromValue,w.to,w.toType,w.toValue,w.amt,w.held?'Yes':'No',w.score??'',w.best,w.rFrom,w.rTo,w.scenario,w.fee,x.id]);
  }
- return {sum,funds};
+ return {sum,funds,switches};
 }
 // Text that a spreadsheet would run as a formula gets a leading apostrophe.
 const cell=v=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?"'"+v:String(v);
@@ -96,8 +101,8 @@ function historyHTML(c,s,money){
  return '<h3>Snapshot history</h3><div class="tf-hist">'+last.map(({r})=>'<div><span>'+esc(r[0])+'</span><i><b style="width:'+r[7]/mx*100+'%"></b></i><span>'+money(r[7])+'</span></div>').join('')+'</div>'+
  '<div class="tf-scroll"><table><thead><tr><th>Date</th><th>Label</th><th>Tax funds (THB)</th><th>Change</th><th>Pending</th></tr></thead><tbody>'+last.slice().reverse().map(({r,p})=>'<tr><td style="white-space:nowrap">'+esc(r[0])+'</td><td>'+esc(r[2])+'</td><td>'+money(r[7])+'</td><td>'+(p?chg(r[7],p[7]):'—')+'</td><td>'+money(r[9])+'</td></tr>').join('')+'</tbody></table></div>'+
  '<p class="tf-note">'+(rows.length>12?'Showing the last 12 of '+rows.length+'. ':'')+'All tax funds, whichever view is open. Change includes new money and market moves together.</p>'+note+
- '<h3>Keep the history in Google Sheets</h3><p class="tf-note">First time: download both files and import each one into its own tab (File, Import, Insert new sheets). After that, copy the latest snapshot and paste it in the first empty row of each tab.</p>'+
- [['sum','Snapshots','one row per snapshot'],['funds','Snapshot holdings','one row per fund']].map(([k,n,d])=>'<div class="tf-controls"><span><b>'+n+'</b> <span class="tf-note">'+d+'</span></span><button type="button" class="ghost" data-action="csv" data-kind="'+k+'">Download CSV</button><button type="button" class="ghost" data-action="copy" data-kind="'+k+'">Copy latest</button></div>').join('');
+ '<h3>Keep the history in Google Sheets</h3><p class="tf-note">First time: download the files and import each one into its own tab (File, Import, Insert new sheets). After that, copy the latest snapshot and paste it in the first empty row of each tab.</p>'+
+ [['sum','Snapshots','one row per snapshot'],['funds','Snapshot holdings','one row per fund'],['switches','Snapshot switches','one row per suggested switch, for each plan']].map(([k,n,d])=>'<div class="tf-controls"><span><b>'+n+'</b> <span class="tf-note">'+d+'</span></span><button type="button" class="ghost" data-action="csv" data-kind="'+k+'">Download CSV</button><button type="button" class="ghost" data-action="copy" data-kind="'+k+'">Copy latest</button></div>').join('');
 }
 function importData(c,raw){const b=parseBackup(raw);save(c,b.tracker);return b}
 function dl(name,data,type='application/json'){
@@ -136,14 +141,14 @@ function render(container,c){
  container.onclick=e=>{
  const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;near=['snapshot','csv','copy'].includes(a);
  if(a==='plan'){let old=s.items.length;addPlan(c,s);if(persist())message=(s.items.length-old)+' new proposed switches saved. Existing statuses preserved.'}
- if(a==='snapshot'){s.snapshots.unshift(snapshot(c,container.querySelector('[data-label]').value));s.snapshots=s.snapshots.slice(0,200);selected=s.snapshots[0].id;if(persist())message='Snapshot saved.'}
+ if(a==='snapshot'){s.snapshots.unshift(snapshot(c,container.querySelector('[data-label]').value));s.snapshots=s.snapshots.slice(0,200);selected=s.snapshots[0].id;if(persist()){const n=s.snapshots[0].switches?.length||0;message='Snapshot saved, with '+(n?n+' suggested switch'+(n>1?'es':''):'no suggested switches')+'.'}}
  if(a==='restore'){const x=s.snapshots.find(v=>v.id===selected);if(x&&root.confirm('Restore the selected target allocations and assumptions? Current holdings remain unchanged.'))c.onRestoreSettings?.(clone(x.settings));return}
  if(a==='export'){try{dl('tax-funds-decision-backup.json',exportData(c));message='Backup exported. Keep the file private.'}catch(e){message=e.message}}
- if(a==='csv'||a==='copy'){const k=e.target.closest('[data-kind]').dataset.kind,snaps=historySnaps(s),name=k==='sum'?'snapshots':'snapshot-holdings';
-  if(a==='csv'){dl('tax-funds-'+name+'.csv',toCSV([k==='sum'?SUM_HEAD:FUND_HEAD,...historyRows(text(c.portfolioName),snaps)[k]]),'text/csv;charset=utf-8');message='File downloaded. It holds your figures, so keep it private.'}
-  else{const rows=historyRows(text(c.portfolioName),snaps.slice(-1))[k];Promise.resolve().then(()=>root.navigator.clipboard.writeText(toTSV(rows))).then(()=>{message='Copied '+rows.length+' row'+(rows.length>1?'s':'')+'. Paste into the '+(k==='sum'?'Snapshots':'Snapshot holdings')+' tab.';paint()},()=>{message='The browser blocked copying. Download the CSV instead.';paint()});return}}
+ if(a==='csv'||a==='copy'){const k=e.target.closest('[data-kind]').dataset.kind,snaps=historySnaps(s),[tab,name,head]=KINDS[k];
+  if(a==='csv'){dl('tax-funds-'+name+'.csv',toCSV([head,...historyRows(text(c.portfolioName),snaps)[k]]),'text/csv;charset=utf-8');message='File downloaded. It holds your figures, so keep it private.'}
+  else{const rows=historyRows(text(c.portfolioName),snaps.slice(-1))[k];if(!rows.length){message='The latest snapshot has no suggested switches.';paint();return}Promise.resolve().then(()=>root.navigator.clipboard.writeText(toTSV(rows))).then(()=>{message='Copied '+rows.length+' row'+(rows.length>1?'s':'')+'. Paste into the '+tab+' tab.';paint()},()=>{message='The browser blocked copying. Download the CSV instead.';paint()});return}}
  if(a==='cancel'){waiting=null;message='Import cancelled.'}
- if(a==='import'&&waiting){try{s=waiting.tracker;if(!persist()){paint();return}let restore=waiting.portfolio;waiting=null;selected=null;message='Backup imported.';if(c.onRestorePortfolio){c.onRestorePortfolio(clone(restore));return}else if(c.onRestoreSettings){c.onRestoreSettings(clone(restore.settings));return}else message+=' Current holdings and settings unchanged.'}catch(e){message=e.message}}
+ if(a==='import'&&waiting){try{s=waiting.tracker;if(!persist()){paint();return}let restore=waiting.portfolio;c.onImportPlans?.(waiting.myPlans);waiting=null;selected=null;message='Backup imported.';if(c.onRestorePortfolio){c.onRestorePortfolio(clone(restore));return}else if(c.onRestoreSettings){c.onRestoreSettings(clone(restore.settings));return}else message+=' Current holdings and settings unchanged.'}catch(e){message=e.message}}
  paint();
  };
  container.onchange=async e=>{near=false;

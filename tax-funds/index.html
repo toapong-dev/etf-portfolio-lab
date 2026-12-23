@@ -80,6 +80,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 .bicg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
 .bicg .amc table{font-size:14px}.bicg td.rk{color:var(--mute);width:2em;text-align:left}.bicg td.fn{text-align:left;white-space:normal}.bicg .ms{display:block;color:var(--mute);font-size:12px;line-height:1.3}
 .bicg tr.mine td{background:rgba(143,122,168,.12)}.you{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--dusk);border-radius:999px;padding:1px 7px;margin-left:4px}
+#mpList button[aria-pressed=true]{background:var(--ink);color:#fff}#mpCmp th .s,#mpCmp td .s{display:block;font-size:12px;color:var(--mute);font-weight:400}#mpCmp td:first-child,#mpCmp th:first-child{text-align:left;white-space:normal;min-width:11em}#mp [hidden]{display:none}#mpCmp .chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)}#mpCmp .chk input{width:20px;min-height:20px;flex:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -130,6 +131,14 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <div class="wrap">
 <span class="step">Step 2 · Your target plan</span>
 <h2>Target plan vs today</h2>
+<div class="panel" id="mp" style="margin-bottom:24px">
+<h3>Your saved plans</h3>
+<div class="row" id="mpList"></div>
+<p class="small" id="mpState" style="margin:10px 0"></p>
+<form class="row" id="mpForm"><input id="mpName" maxlength="40" placeholder="Name, e.g. More gold" aria-label="Name for a new plan" style="width:220px"><button type="submit">Save as new plan</button><button type="button" id="mpUpd" hidden></button><button type="button" class="ghost" id="mpDel" hidden></button><button type="button" class="ghost" id="mpUndo" hidden>Undo</button></form>
+<p class="small" id="mpMsg" role="status" style="margin:8px 0 0"></p>
+<p class="small mute" style="margin:8px 0 0">A plan keeps your target %, the "leave alone" band and any fund you picked yourself in step 3A. Plans stay in this browser and are included in the private backup.</p>
+</div>
 <div class="grid2">
 <div class="panel">
 <h3>Your target for each fund type</h3>
@@ -147,6 +156,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 <div class="legend"><span><i style="background:var(--dusk)"></i>Today</span><span><i style="background:var(--rose)"></i>Today, above plan</span><span><i style="background:var(--ink)"></i>Plan</span><span><b>Plan A</b> = after the switches in 3A</span></div>
 </div>
 </div>
+<div id="mpCmp" style="margin-top:32px"></div>
 </div>
 </section>
 
@@ -366,7 +376,7 @@ function showPlanA(keys,share,val){
   plan().forEach((x,i)=>{const el=$("pa"+i);if(!el)return;const k="p"+i;el.innerHTML=`<b>${pc(share(k))}</b><br><span class="mute">${val(k)>0?M(val(k)):"—"}</span>`});
   const rs=document.querySelectorAll("#cmp .r .lab .mute");keys.forEach((k,i)=>{const el=rs[i];if(el){const a=document.createElement("span");a.className="pa";a.textContent=` · Plan A ${pc(share(k))}`;el.append(a)}});
 }
-function planSwitch(rs,tot,cur,tg,band,keys0){
+function switchCalc(rs,tot,cur,tg,band,keys0){
   const X=st.scope==="X",c={...cur},keys=[...keys0];let pend=0;
   
   const rawR=Math.max(0,+st.cash||0),rawE=X?Math.max(0,+st.cashE||0):0,
@@ -392,6 +402,10 @@ function planSwitch(rs,tot,cur,tg,band,keys0){
     for(const o of opts){if(left<1)break;const x=Math.min(left,need[o.k]);need[o.k]-=x;left-=x;(sw[p.w+" · "+p.amc]=sw[p.w+" · "+p.amc]||[]).push({from:p.f,fk:p.k,to:o.d,tk:o.k,amt:x,wrapper:p.w,amc:p.amc,fromCategory:label(p.k)})}
     if(left>=1)stuck.push({...p,amt:left});
   });
+  return {X,c,keys,rawR,rawE,cashR,cashE,T0,T,need,sw,stuck};
+}
+function planSwitch(rs,tot,cur,tg,band,keys0){
+  const {X,c,keys,rawR,rawE,cashR,cashE,T0,T,need,sw,stuck}=switchCalc(rs,tot,cur,tg,band,keys0);
   // Plan A: each fund type's share once the same-AMC switches are done (before new money)
   if(self.PJ)PJ.sw=Object.values(sw).flat();const pa={...c};Object.values(sw).flat().forEach(x=>{pa[x.fk]=(pa[x.fk]||0)-x.amt;pa[x.tk]=(pa[x.tk]||0)+x.amt});
   const pv=k=>(pa[k]||0)<1?0:pa[k];showPlanA(keys,k=>pv(k)/T0,pv);
@@ -661,6 +675,7 @@ function renderProj(){
   const mx=Math.max(...yrs.map(x=>x.t))||1;
   $("pjBars").innerHTML=yrs.map(x=>`<div class="y"><span>${x.y?esc(hl(x.y)):"Today"}</span><div class="t" style="width:${x.t/mx*100}%">${ks.map((k,i)=>`<i style="width:${x.v[k]/x.t*100}%;background:${PJC[i%PJC.length]}" title="${esc(label(k))}"></i>`).join("")}</div><span>${M(x.t)}</span></div>`).join("");
   $("pjNote").textContent=`${SCN[scn]} case. ${pj.reb==="1"?"Rebalanced back to the mix at the end of each year.":"No rebalancing: faster-growing fund types take a bigger share over time."}${add?` New money of ${fmt(add)} THB a year is split by the mix.`:""}${noA?" Plan A isn't available on this tab, so the target is used.":""} Start value is today's holdings${mix==="N"?"":", rearranged into "+ml}.`;
+  try{renderPlans(hor)}catch(e){if(!(e instanceof ReferenceError&&String(e).includes("before initialization"))){console.error(e);$("mpCmp").textContent="The saved plans could not be compared. Check the numbers above."}}
   try{renderSwChk();renderDecision(hor,scn,rOf(scn))}catch(e){if(e instanceof ReferenceError&&String(e).includes("before initialization"))return;console.error(e);$("decisionOut").textContent="Comparison could not be calculated. Check inputs and reload."; }
 }
 {const toCus=()=>{if(pj.scn!=="cus"){pj.scn="cus";$("pjScn").value="cus";store.set("pjScn","cus")}};const bind=(id,k)=>{const el=$(id);el.value=pj[k];el.addEventListener("input",()=>{pj[k]=el.value;store.set(id,el.value);renderProj()})};bind("pjHor","hor");bind("pjScn","scn");bind("pjYears","years");bind("pjMix","mix");bind("pjNew","add");bind("pjReb","reb");bind("pjInf","inf");bind("pjBase","base");bind("pjPer","per");
@@ -705,6 +720,101 @@ function renderSwChk(){
   <li>Spread the moves: about ${M(per)} a month over ${mon} month${mon>1?"s":""} cuts timing risk. Review the plan every quarter.</li></ul>`;
 }
 {const b=(id,k)=>{const el=$(id);el.value=sc[k];el.addEventListener("input",()=>{sc[k]=el.value;store.set(id,el.value);renderProj()})};b("scFee","fee");b("scTer","ter");b("scDays","days");b("scDrift","drift");b("scMon","mon")}
+// ---- your own saved plans: named targets that can be reopened and compared ----
+// Kept apart from Plan A, B and C, which are ways to carry out whichever plan is open.
+const myPlans={list:[],active:store.get("myPlanOpen",{}),hide:store.get("myPlanHide",[]),undo:null,msg:"",bad:false};
+const okType=t=>ALLCATS.includes(t)||GN.includes(t);
+const VIEWN={R:"RMF",X:"All tax funds"};
+const planKey=p=>JSON.stringify([p.plan.filter(x=>+x.pct>0).map(x=>[x.type,+x.pct]).sort((a,b)=>a[0]<b[0]?-1:1),+p.band||0,Object.entries(p.overrides||{}).sort((a,b)=>a[0]<b[0]?-1:1)]);
+function cleanPlan(x){
+  if(!x||typeof x!=="object"||!VIEWN[x.scope]||!Array.isArray(x.plan))return null;
+  const name=String(x.name||"").trim().slice(0,40),plan=x.plan.filter(t=>t&&typeof t.type==="string"&&isFinite(+t.pct)&&+t.pct>0).map(t=>({type:t.type.slice(0,120),pct:+t.pct}));
+  if(!name||!plan.length)return null;
+  return {id:String(x.id||"").slice(0,60)||newPlanId(),name,scope:x.scope,plan,band:Math.min(100,Math.max(0,+x.band||0)),overrides:Object.fromEntries(Object.entries(x.overrides&&typeof x.overrides==="object"?x.overrides:{}).filter(([k,v])=>k!=="__proto__"&&typeof v==="string")),at:String(x.at||"").slice(0,40)}}
+const newPlanId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+myPlans.list=(a=>Array.isArray(a)?a:[])(store.get("myPlans",[])).map(cleanPlan).filter(Boolean);
+if(!Array.isArray(myPlans.hide))myPlans.hide=[];if(!myPlans.active||typeof myPlans.active!=="object")myPlans.active={};
+const screenPlan=()=>({name:"On screen",scope:st.scope,plan:plan().map(x=>({type:x.type,pct:+x.pct||0})),band:+st.band||0,overrides:{...rankPrefs.overrides}});
+const openPlan=()=>myPlans.list.find(x=>x.id===myPlans.active[st.scope]&&x.scope===st.scope)||null;
+const planEdited=()=>{const o=openPlan();return !!o&&planKey(o)!==planKey(screenPlan())};
+const screenName=()=>{const o=openPlan();return o?o.name+(planEdited()?" (edited)":""):"Not saved"};
+function savePlans(){store.set("myPlans",myPlans.list);store.set("myPlanOpen",myPlans.active);store.set("myPlanHide",myPlans.hide);
+  if(JSON.stringify(store.get("myPlans",null))!==JSON.stringify(myPlans.list)){myPlans.bad=true;myPlans.msg="This browser could not store the plan, so it will be gone when you close the page. Export a backup to keep it.";}}
+function keepUndo(){const {list,active,hide}=myPlans;myPlans.undo=JSON.stringify({list,active,hide,scope:st.scope,plan:st.plan[st.scope],band:st.band,overrides:rankPrefs.overrides})}
+function setScreen(scope,p,band,overrides){
+  st.scope=scope;store.set("scope",scope);st.plan[scope]=p.map(x=>({...x}));store.set("plan"+scope,st.plan[scope]);
+  st.band=band;store.set("band",band);$("band").value=band;rankPrefs.overrides={...overrides};store.set("rankOverrides",rankPrefs.overrides)}
+function planSay(m,bad){myPlans.msg=m;myPlans.bad=!!bad}
+// Work out one plan from the same holdings, pending orders, new money and assumptions as every other plan.
+// The plan is put in place only for the length of this call, so nothing on screen changes.
+function planCalc(p){
+  const was=[st.scope,st.plan[p.scope],rankPrefs.overrides];
+  st.scope=p.scope;st.plan[p.scope]=p.plan;rankPrefs.overrides=p.overrides||{};
+  try{
+    const rs=rows(),tot=rs.reduce((a,r)=>a+r[3],0),s=psum()||1,cur={},tg={};
+    plan().forEach((x,i)=>{cur["p"+i]=0;tg["p"+i]=(+x.pct||0)/s*tot});
+    rs.forEach(r=>{const k=keyOf(catOf(r));cur[k]=(cur[k]||0)+r[3];if(!(k in tg))tg[k]=0});
+    const keys=Object.keys(cur).sort((a,b)=>Math.max(cur[b],tg[b])-Math.max(cur[a],tg[a]));
+    const list=tot?Object.values(switchCalc(rs,tot,cur,tg,(+p.band||0)/100,keys).sw).flat():[];
+    const out=tot?compareRoutes(list,tg,k=>pjR(label(k))):null;
+    const val=(f,w)=>H.filter(r=>r[0]===f&&r[1]===w).reduce((a,r)=>a+r[3],0);
+    return {tot,today:Object.fromEntries(keys.map(k=>[label(k),cur[k]/tot])),target:Object.fromEntries(keys.map(k=>[label(k),tg[k]/tot])),routes:out,
+      switches:list.filter(x=>x.amt>=1).sort((a,b)=>b.amt-a.amt).map(x=>{const ranked=x.to.ranked||[],mine=ranked.find(r=>r.code===x.to.f);
+        return {wrapper:x.wrapper,amc:x.amc,from:x.from,fromType:label(x.fk),fromValue:val(x.from,x.wrapper),to:x.to.f,toType:label(x.tk),toValue:val(x.to.f,x.wrapper),amt:x.amt,held:!!x.to.held,score:mine&&mine.score!=null?mine.score:null,best:ranked[0]&&ranked[0].score!=null?ranked[0].code:"",rFrom:pjR(label(x.fk)),rTo:pjR(label(x.tk))}})}
+  }finally{st.scope=was[0];st.plan[p.scope]=was[1];rankPrefs.overrides=was[2]}}
+// saved plans are worked out again only when something they depend on has changed
+const calcMemo={key:"",src:null,map:new Map()};
+function savedCalc(x){
+  const key=JSON.stringify([H,PEND,QUOTA,st.cash,st.cashE,st.pend,pj,sc,rankPrefs.fees,$("decisionTer").checked]);
+  if(key!==calcMemo.key||calcMemo.src!==BIC||calcMemo.db!==DB){calcMemo.key=key;calcMemo.db=DB;calcMemo.src=BIC;calcMemo.map.clear()}
+  const k=x.scope+planKey(x);if(!calcMemo.map.has(k))calcMemo.map.set(k,planCalc(x));return calcMemo.map.get(k)}
+function renderPlans(hor){
+  const on=!!VIEWN[st.scope];$("mp").hidden=!on;$("mpCmp").hidden=!on;if(!on)return;
+  const o=openPlan(),ed=planEdited(),here=myPlans.list.filter(x=>x.scope===st.scope);
+  $("mpList").innerHTML=myPlans.list.map(x=>`<button type="button" class="ghost" data-mp="${esc(x.id)}" aria-pressed="${x===o}">${esc(x.name)}${x.scope!==st.scope?` <span class="mute small">${VIEWN[x.scope]}</span>`:""}</button>`).join("");
+  $("mpState").textContent=o?(ed?`"${o.name}" is open, with changes you haven't saved.`:`"${o.name}" is open.`):myPlans.list.length?"The targets below aren't saved as a plan.":"No saved plans yet. Set your targets below, then save them here under a name.";
+  $("mpUpd").hidden=!ed;$("mpDel").hidden=!o;if(o){$("mpUpd").textContent=`Save changes to "${o.name}"`;$("mpDel").textContent=`Delete "${o.name}"`}
+  $("mpUndo").hidden=!myPlans.undo;$("mpMsg").textContent=myPlans.msg;$("mpMsg").className="small"+(myPlans.bad?" neg":"");
+  const el=$("mpCmp");if(!here.length){el.innerHTML="";return}
+  const shown=here.filter(x=>!myPlans.hide.includes(x.id)),cols=shown.map(x=>({name:x.name,open:x===o&&!ed,c:savedCalc(x)}));
+  if(!o||ed)cols.push({name:"On screen, not saved",open:true,c:planCalc(screenPlan())});
+  const pick=here.length>1?`<div class="row" style="margin-bottom:8px">${here.map(x=>`<label class="chk"><input type="checkbox" data-mps="${esc(x.id)}"${myPlans.hide.includes(x.id)?"":" checked"}> ${esc(x.name)}</label>`).join("")}</div>`:"";
+  if(!cols.length||!cols[0].c.routes){el.innerHTML=`<h3>Compare your saved plans</h3>${pick}<p class="mute">Tick a plan to compare it.</p>`;return}
+  const hold=cols[0].c.routes[0],res=cols.map(x=>x.c.routes[3]),yl=hor<1?Math.round(hor*12)+" months":+hor.toFixed(2)+" year"+(hor===1?"":"s"),dif=v=>Math.abs(v)<1?"—":(v>0?"+":"−")+fmt(Math.abs(v)),pp=x=>x==null?"—":x.toFixed(1)+" pts",head=cols.map(x=>`<th>${esc(x.name)}${x.open?'<span class="s">open now</span>':""}</th>`).join("");
+  // past risk on the same years for every column
+  let risk=[];try{const ps=[hold,...res].map(r=>TaxFundsRisk.positions(FD,r.initialHoldings)),h0=ps.map(p=>TaxFundsRisk.historical(FD,p));
+    if(h0.every(Boolean)){const from=Math.max(...h0.map(h=>FD.years.indexOf(h.years[0]))),h=ps.map(p=>TaxFundsRisk.historical(FD,p,from));if(h.every(Boolean)){const n=`${h[0].years[0]}–${h[0].years[h[0].years.length-1]}`;risk=[[`Past yearly ups and downs (${n})`,h.map(x=>pc(x.vol))],[`Worst past drop (${n})`,h.map(x=>pc(x.mdd))]]}}}catch(e){}
+  const tr=(n,a)=>`<tr><td>${n}</td>${a.map(v=>`<td>${v}</td>`).join("")}</tr>`,sumA=c=>c.switches.reduce((a,x)=>a+x.amt,0);
+  const types=[...new Set(cols.flatMap(x=>Object.keys(x.c.target)))].map(t=>({t,now:cols[0].c.today[t]||0,v:cols.map(x=>x.c.target[t]||0)})).filter(x=>x.now>=.0005||x.v.some(v=>v>0)).sort((a,b)=>Math.max(b.now,...b.v)-Math.max(a.now,...a.v));
+  const sws=new Map();cols.forEach((x,i)=>x.c.switches.forEach(s=>{const k=JSON.stringify([s.wrapper,s.from,s.to]);if(!sws.has(k))sws.set(k,{s,v:cols.map(()=>0)});sws.get(k).v[i]+=s.amt}));
+  const swr=[...sws.values()].sort((a,b)=>Math.max(...b.v)-Math.max(...a.v));
+  el.innerHTML=`<h3>Compare your saved plans</h3><p class="small mute">Every plan uses the same holdings, new money and ${esc(SCN[pj.scn]||"Base")} case, and counts its switches plus new money (the "Plan C" route further down). Plan A, B and C below are ways to carry out the plan that is open.</p>${pick}
+  <div class="scroll"><table><thead><tr><th>Measure (THB)</th><th>Keep today's mix</th>${head}</tr></thead><tbody>${[
+    tr(`Value after ${yl}`,[hold,...res].map(r=>fmt(r.end))),tr("Compared with today's mix",["—",...res.map(r=>dif(r.end-hold.end))]),tr("Amount to switch",["—",...cols.map(x=>fmt(sumA(x.c)))]),tr("Number of switches",["—",...cols.map(x=>x.c.switches.length)]),tr("Switching fees, once",["—",...res.map(r=>fmt(r.fees))]),
+    tr("Distance from its own target today",["—",...cols.map(x=>pp(x.c.routes[0].immediateDrift))]),tr("Distance after switches and new money",["—",...res.map(r=>pp(r.immediateDrift))]),...risk.map(([n,a])=>tr(n,a))].join("")}</tbody></table></div>
+  <details open><summary>Target mix side by side</summary><div class="scroll"><table><thead><tr><th>Fund type</th><th>Today</th>${head}</tr></thead><tbody>${types.map(x=>tr(esc(x.t),[pc(x.now),...x.v.map(v=>v>0?pc(v):"—")])).join("")}</tbody></table></div></details>
+  <details open><summary>Suggested switches side by side</summary>${swr.length?`<div class="scroll"><table><thead><tr><th>Switch</th>${head}</tr></thead><tbody>${swr.map(({s,v})=>tr(`<b>${esc(s.from)}</b> → <b>${esc(s.to)}</b><span class="s">${esc(s.wrapper)} · ${esc(s.amc)} · ${esc(s.fromType)} → ${esc(s.toType)}</span>`,v.map(a=>a>=1?fmt(a):"—"))).join("")}</tbody></table></div>`:'<p class="mute">None of these plans needs a switch.</p>'}</details>`;
+}
+["input","click"].forEach(t=>$("planRows").addEventListener(t,()=>{if(myPlans.msg)planSay("")},true));
+$("mpList").addEventListener("click",e=>{const b=e.target.closest("[data-mp]");if(!b)return;const x=myPlans.list.find(p=>p.id===b.dataset.mp);if(!x)return;
+  const lost=x.scope===st.scope&&(planEdited()||!openPlan());keepUndo();setScreen(x.scope,x.plan.filter(t=>okType(t.type)),x.band,x.overrides);myPlans.active[x.scope]=x.id;savePlans();
+  const miss=x.plan.filter(t=>!okType(t.type));planSay(miss.length?`Opened "${x.name}", without ${miss.map(t=>t.type).join(", ")}: no longer in the fund database.`:`Opened "${x.name}".`+(lost?" It replaced targets you hadn't saved; press Undo to get them back.":""),miss.length>0);buildPlanEditor();render()});
+$("mpForm").addEventListener("submit",e=>{e.preventDefault();const name=$("mpName").value.trim().slice(0,40);
+  if(!name){planSay("Type a name for the plan first.",true);renderProj();$("mpName").focus();return}
+  if(myPlans.list.some(x=>x.scope===st.scope&&x.name.toLowerCase()===name.toLowerCase())){planSay(`You already have a plan called "${name}". Pick another name, or open that plan and save changes to it.`,true);renderProj();return}
+  const x=cleanPlan({...screenPlan(),name,id:newPlanId(),at:new Date().toISOString()});if(!x){planSay("Set at least one target above 0 first.",true);renderProj();return}
+  keepUndo();myPlans.list=[...myPlans.list,x];myPlans.active={...myPlans.active,[st.scope]:x.id};planSay(`Saved "${name}".`);savePlans();$("mpName").value="";renderProj()});
+$("mpUpd").addEventListener("click",()=>{const o=openPlan();if(!o)return;const x=cleanPlan({...screenPlan(),name:o.name,id:o.id,at:new Date().toISOString()});if(!x){planSay("Set at least one target above 0 first.",true);renderProj();return}
+  keepUndo();myPlans.list=myPlans.list.map(p=>p===o?x:p);planSay(`Saved your changes to "${o.name}".`);savePlans();renderProj()});
+$("mpDel").addEventListener("click",()=>{const o=openPlan();if(!o)return;keepUndo();myPlans.list=myPlans.list.filter(p=>p!==o);myPlans.active={...myPlans.active};delete myPlans.active[o.scope];planSay(`Deleted "${o.name}". Your targets below are unchanged.`);savePlans();renderProj()});
+$("mpUndo").addEventListener("click",()=>{const u=myPlans.undo&&JSON.parse(myPlans.undo);if(!u)return;myPlans.undo=null;Object.assign(myPlans,{list:u.list,active:u.active,hide:u.hide});setScreen(u.scope,u.plan,u.band,u.overrides);planSay("Undone.");savePlans();buildPlanEditor();render()});
+$("mpCmp").addEventListener("change",e=>{const id=e.target.dataset.mps;if(!id)return;myPlans.hide=e.target.checked?myPlans.hide.filter(x=>x!==id):[...myPlans.hide,id];savePlans();renderProj()});
+// plans from a backup are added; one you already have is left as it is
+function importPlans(a){let n=0;(Array.isArray(a)?a:[]).slice(0,200).map(cleanPlan).filter(Boolean).forEach(x=>{if(myPlans.list.some(p=>p.id===x.id))return;let nm=x.name,i=2;while(myPlans.list.some(p=>p.scope===x.scope&&p.name===nm))nm=x.name.slice(0,34)+" "+i++;myPlans.list.push({...x,name:nm});n++});if(n)savePlans()}
+// suggested switches for the plan on screen and for every other saved plan, kept with a snapshot
+function planSwitches(){
+  const fee=Math.max(0,+sc.fee||0)/100,o=openPlan(),all=[{p:screenPlan(),name:screenName(),on:true},...myPlans.list.filter(x=>x!==o||planEdited()).map(x=>({p:x,name:x.name,on:false}))];
+  return all.flatMap(({p,name,on})=>planCalc(p).switches.map(x=>({plan:name,on,view:VIEWN[p.scope],...x,scenario:SCN[pj.scn]||"Base",fee:x.amt*fee})))}
 const applyTer=$("decisionTer");applyTer.checked=store.get("decisionTer",false)===true;
 applyTer.addEventListener("change",()=>{store.set("decisionTer",applyTer.checked);renderProj()});
 function comparisonSettings(){
@@ -730,13 +840,18 @@ function restoreSettings(saved){
  }
  return true;
 }
-function renderDecision(hor,scn,rf){
- const P=self.PJ;if(!P||!P.tot||!self.TaxFundsDecision)return;
+function compareRoutes(switches,target,rateOf){
+ const hor=pj.hor==="c"?Math.min(30,Math.max(.25,+pj.years||1)):(+pj.hor||5);
  const initial={RMF:qSet("RMF")?Math.min(Math.max(0,+st.cash||0),qLeft("RMF")):Math.max(0,+st.cash||0),ThaiESG:st.scope==="X"?(qSet("ThaiESG")?Math.min(Math.max(0,+st.cashE||0),qLeft("ThaiESG")):Math.max(0,+st.cashE||0)):0};
  const current=rows().map(r=>[r[0],r[1],catOf(r),r[3],r[4],r[5]]);
  const candidateFor=(w,k)=>{const eligible=DB.filter(f=>f.wrap===w&&keyOf(f.cat)===k);return TaxFundsRanking.rank(eligible,{FD,holdings:current,preferences:{fees:rankPrefs.fees}})[0]||null};
  // Category assumptions are already annual percentage inputs. Cash is explicitly zero return.
- const result=TaxFundsDecision.compare({holdings:current,switches:P.sw,contributions:initial,annual:pj.add,years:hor,feePct:sc.fee,days:sc.days,terDifference:sc.ter,applyTer:applyTer.checked,target:P.tg,keyOf,rate:k=>Number.isFinite(rf(k))?rf(k)/100:pjR(label(k))/100,candidateFor});
+ return TaxFundsDecision.compare({holdings:current,switches,contributions:initial,annual:pj.add,years:hor,feePct:sc.fee,days:sc.days,terDifference:sc.ter,applyTer:applyTer.checked,target,keyOf,rate:k=>Number.isFinite(rateOf(k))?rateOf(k)/100:pjR(label(k))/100,candidateFor});
+}
+function renderDecision(hor,scn,rf){
+ const P=self.PJ;if(!P||!P.tot||!self.TaxFundsDecision)return;
+ const initial={RMF:qSet("RMF")?Math.min(Math.max(0,+st.cash||0),qLeft("RMF")):Math.max(0,+st.cash||0),ThaiESG:st.scope==="X"?(qSet("ThaiESG")?Math.min(Math.max(0,+st.cashE||0),qLeft("ThaiESG")):Math.max(0,+st.cashE||0)):0};
+ const result=compareRoutes(P.sw,P.tg,rf);
  const money=x=>fmt(x),pct=x=>x==null?"—":x.toFixed(1)+" pp",hold=result[0],allAdd=initial.RMF+initial.ThaiESG;
  const realFactor=Math.pow(1+Math.max(-.99,+pj.inf/100||0),hor);
  $("decisionOut").innerHTML='<p class="small mute">'+esc(SCN[scn])+' assumptions · '+hor+' years · Starting value '+money(P.tot)+' THB · shared initial new money '+money(allAdd)+' THB · shared annual new money '+money(+pj.add||0)+' THB.</p><div class="scroll"><table><thead><tr><th>Metric</th>'+result.map(x=>'<th>'+esc(x.name)+'</th>').join("")+'</tr></thead><tbody>'+
@@ -745,7 +860,7 @@ function renderDecision(hor,scn,rf){
  '<p class="small mute">Hold and Plan A put the same initial new cash into their respective existing wrapper mixes; Plan B and C direct that cash to eligible target gaps. Unused money is held as unallocated cash at 0% return. Future annual contributions arrive at each period end, pro rata to initial investable RMF/ThaiESG positions; future-year eligibility and quotas are not assumed verified. This comparison allows holdings to drift, not hypothetical annual switches. Fees are charged once and delays reduce time invested; past annual returns generally already incorporate ongoing expenses. Positive TER adjustment is applied only to switched lots if the optional gross-return checkbox is enabled. Plan A and C use the same proposed 3A switches; spreads are not simulated. Allocation gap is expressed in percentage points; lower is closer to your target. This is scenario analysis, not an order.</p>'+
  ((!qSet("RMF")&&initial.RMF>0)||(!qSet("ThaiESG")&&initial.ThaiESG>0)?'<p class="warn small">A current-year quota is not entered; new money is an assumption, not a verified eligible purchase.</p>':"");
  TaxFundsRisk.render($("riskPanel"),{FD,holdings:hold.initialHoldings,alternatives:Object.fromEntries(result.slice(1).map(x=>[x.name,x.initialHoldings])),fmt,settings:store.get("riskSettings",null),onChange:x=>store.set("riskSettings",x)});
- const context={portfolioId:PF.id,portfolioName:PF.name,holdings:FH(),actualHoldings:H.map(r=>[r[0],r[1],catOf(r),r[3],r[4],0]),pending:PEND,switches:P.sw,get settings(){return comparisonSettings()},scope:st.scope,fmt,esc,
+ const context={portfolioId:PF.id,portfolioName:PF.name,holdings:FH(),actualHoldings:H.map(r=>[r[0],r[1],catOf(r),r[3],r[4],0]),pending:PEND,switches:P.sw,get settings(){return comparisonSettings()},scope:st.scope,fmt,esc,planSwitches,myPlans:()=>myPlans.list,onImportPlans:importPlans,
  onRestoreSettings:saved=>{if(restoreSettings(saved))location.reload()},
  ...(PF!==DEMO?{onRestorePortfolio:saved=>{const p=cleanPf({name:PF.name,asof:saved.settings?.asof||PF.asof,h:saved.holdings,pend:saved.pending,quota:saved.settings?.quota||QUOTA});if(!restoreSettings(saved.settings))throw new Error("Backup settings are invalid");saveAll([p])}}:{})};
  TaxFundsTracker.render($("trackerPanel"),context);

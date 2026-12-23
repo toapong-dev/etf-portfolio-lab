@@ -35,6 +35,8 @@ const hist=tracker.historyRows("Test",tracker.historySnaps(kept));
 assert.deepEqual([...hist.sum[0].slice(3,11)],[100000,20000,0,0,120000,"",40000,160000]);
 assert.equal(hist.funds.length,2);assert.equal(hist.funds[0][8],83.33);assert.equal(hist.funds[0][9],60);
 assert.equal(hist.sum[0].length,14);assert.equal(hist.funds[0].length,11);
+const planned=tracker.validateState({version:1,items:[],snapshots:[tracker.snapshot({...tc,portfolioName:"Test",planSwitches:()=>[{plan:"More gold",on:true,view:"RMF",wrapper:"RMF",amc:"X",from:"A",fromType:"T1",fromValue:100000,to:"B",toType:"T2",toValue:0,amt:2500.456,held:false,score:null,best:"B",rFrom:1.5,rTo:5,scenario:"Base",fee:25},{plan:"Empty",from:"A",to:"B",amt:0}]},"Plan")]});
+const sw=tracker.historyRows("Test",planned.snapshots).switches;assert.equal(sw.length,1);assert.equal(sw[0].length,23);assert.equal(sw[0][3],"More gold");assert.equal(sw[0][14],2500.46);assert.equal(sw[0][22],planned.snapshots[0].id);assert.equal(hist.switches.length,0);
 assert.ok(tracker.toCSV(hist.sum).includes(",'=1+1,"));assert.equal(tracker.toCSV([['a,"b']]),'\ufeff"a,""b"\r\n');
 for(const f of elements.sR.listeners.click)f({target:elements.sR});
 assert.ok(elements.decisionOut.innerHTML.includes('Plan C'));
